@@ -277,17 +277,39 @@
   .stat-block .value .unit{font-size:11px;color:var(--text-mute);margin-left:2px;font-weight:400}
   .player-bar{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:.6rem}
   .player-bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-soft));width:0;transition:width 800ms cubic-bezier(.22,1,.36,1);border-radius:2px}
-  .res-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:.9rem;padding-top:1.5rem;border-top:1px solid var(--line-soft);font-family:'Inter',sans-serif;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--text-soft)}
-  .res-head .res-src{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.04em;text-transform:none;color:var(--text-mute)}
-  .res-rows{display:flex;flex-direction:column;margin-bottom:1.1rem}
-  .res-row{padding:.85rem 0;border-bottom:1px solid var(--line-soft)}
-  .res-row:last-child{border-bottom:none}
-  .rr-top{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;margin-bottom:.5rem}
-  .rr-label{font-family:'Inter',sans-serif;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--text-mute)}
-  .rr-value{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:500;color:var(--text);letter-spacing:-.02em}
-  .rr-value .unit{font-size:11px;color:var(--text-mute);margin-left:2px;font-weight:400}
-  .spark{width:100%;height:38px;display:block;overflow:visible}
-  .res-note{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-mute);margin-bottom:1.5rem;letter-spacing:.02em;line-height:1.6}
+  /* ====== 实时指标 · 过去 60 秒的心跳 ====== */
+  .sec-head-row{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem 2rem;flex-wrap:wrap}
+  .sec-head-row > div{min-width:0;flex:1 1 auto}
+  .sec-head-row .head-note{flex:0 0 auto;padding-bottom:.35rem}
+  .head-note{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.06em;color:var(--text-mute);white-space:nowrap}
+  .hb-accent{color:var(--accent)}
+
+  .hb-stack{display:flex;flex-direction:column;gap:.9rem;max-width:880px}
+  .hb-card{
+    background:var(--bg-glass);
+    backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);
+    border:1px solid var(--line);border-radius:20px;
+    padding:1.5rem 1.75rem 1.05rem;
+    transition:border-color 450ms ease,background 450ms ease;
+  }
+  .hb-card:hover{border-color:rgba(232,168,124,.32)}
+  .hb-head{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+  .hb-label{display:inline-flex;align-items:center;gap:.55rem;font-family:'Inter',sans-serif;font-size:10px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--text-mute)}
+  .hb-label svg{width:12px;height:12px;opacity:.65;flex:0 0 auto}
+  .hb-time{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.05em;color:var(--text-mute);white-space:nowrap}
+  .hb-value{display:flex;align-items:baseline;gap:.45rem;margin:1rem 0 .1rem}
+  .hb-num{font-family:'Inter',sans-serif;font-weight:300;font-size:clamp(2.35rem,5vw,3.1rem);line-height:1;letter-spacing:-.035em;color:var(--text);font-variant-numeric:tabular-nums}
+  .hb-unit{font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:400;color:var(--text-mute);letter-spacing:.06em}
+  .hb-sub{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--text-mute);letter-spacing:.04em}
+  .hb-spark{display:block;width:100%;height:58px;margin-top:1.05rem;color:var(--accent);overflow:visible}
+  @media (max-width:640px){
+    .hb-card{padding:1.15rem 1.15rem .8rem;border-radius:16px}
+    .hb-spark{height:46px;margin-top:.85rem}
+    .hb-num{font-size:2.35rem}
+  }
+  .hb-foot{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .75rem;max-width:880px;margin-top:1.35rem;font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.04em;color:var(--text-mute)}
+  .hb-foot .dotline{width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.45}
+
   .ip-block{background:var(--bg-elev);border:1px solid var(--line);border-radius:14px;padding:.85rem 1rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}
   .ip-block .ip-label{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--text-mute);margin-bottom:2px}
   .ip-block .ip-value{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:500;color:var(--text);word-break:break-all}
@@ -428,7 +450,7 @@
             </div>
           </div>
           <div class="hero-stat">
-            <div class="hs-label">延迟 / LATENCY</div>
+            <div class="hs-label">响应 / RESPONSE</div>
             <div class="hs-value">
               <span id="hsLatency">—</span>
               <span class="hs-unit">ms</span>
@@ -464,7 +486,7 @@
             <div class="value" id="serverVersion" style="font-size:14px;line-height:1.3;">—</div>
           </div>
           <div class="stat-block">
-            <div class="label">延迟</div>
+            <div class="label">响应</div>
             <div class="value"><span id="serverLatency">—</span><span class="unit">ms</span></div>
           </div>
         </div>
@@ -489,46 +511,61 @@
 
 <section id="server">
   <div class="container">
-    <div class="section-head reveal">
-      <span class="eyebrow">STEP 01 · OUR SERVER</span>
-      <h2>我们的服务器</h2>
-      <p>先看看这台服务器现在跑得怎么样吧</p>
+    <div class="section-head sec-head-row reveal" style="max-width:880px">
+      <div>
+        <span class="eyebrow">SECTION · 实时监控</span>
+        <h2>过去 60 秒的<span class="hb-accent">服务器心跳</span></h2>
+      </div>
+      <span class="head-note">采样间隔 5s</span>
     </div>
-    <div class="status-card reveal" style="max-width:720px;">
-      <div class="res-head" style="border-top:none;padding-top:0">
-        <span>服务器信息</span>
-        <span class="res-src" id="resSrc">等待同步</span>
-      </div>
-      <div class="res-rows">
-        <div class="res-row">
-          <div class="rr-top">
-            <span class="rr-label">实例状态</span>
-            <span class="rr-value" id="resState" style="font-size:17px;">—</span>
-          </div>
+
+    <div class="hb-stack">
+      <article class="hb-card reveal">
+        <div class="hb-head">
+          <span class="hb-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2.5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
+            CPU 占用
+          </span>
+          <span class="hb-time" id="hbCpuTime">0 / 12 · 60s</span>
         </div>
-        <div class="res-row">
-          <div class="rr-top">
-            <span class="rr-label">CPU 使用率</span>
-            <span class="rr-value"><span id="resCpu">—</span><span class="unit">%</span></span>
-          </div>
-          <svg class="spark" id="sparkCpu"></svg>
+        <div class="hb-value"><span class="hb-num" id="hbCpuVal">—</span><span class="hb-unit">%</span></div>
+        <div class="hb-sub" id="hbCpuSub">峰值 — · 当前 —</div>
+        <svg class="hb-spark" id="hbCpuSpark" preserveAspectRatio="none" aria-hidden="true" style="color:var(--bad)"></svg>
+      </article>
+
+      <article class="hb-card reveal">
+        <div class="hb-head">
+          <span class="hb-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 7v5c0 1.7 3.6 3 8 3s8-1.3 8-3V7"/><path d="M4 12v5c0 1.7 3.6 3 8 3s8-1.3 8-3v-5"/></svg>
+            内存占用
+          </span>
+          <span class="hb-time" id="hbMemTime">0 / 12 · 60s</span>
         </div>
-        <div class="res-row">
-          <div class="rr-top">
-            <span class="rr-label">内存占用</span>
-            <span class="rr-value"><span id="resMem">—</span><span class="unit">%</span></span>
-          </div>
-          <svg class="spark" id="sparkMem"></svg>
+        <div class="hb-value"><span class="hb-num" id="hbMemVal">—</span><span class="hb-unit">%</span></div>
+        <div class="hb-sub" id="hbMemSub">峰值 — · 当前 —</div>
+        <svg class="hb-spark" id="hbMemSpark" preserveAspectRatio="none" aria-hidden="true" style="color:var(--accent)"></svg>
+      </article>
+
+      <article class="hb-card reveal">
+        <div class="hb-head">
+          <span class="hb-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M17 7H9M17 7v8"/><path d="M17 17H9"/></svg>
+            网络吞吐
+          </span>
+          <span class="hb-time" id="hbNetTime">0 / 12 · 60s</span>
         </div>
-        <div class="res-row">
-          <div class="rr-top">
-            <span class="rr-label">网络</span>
-            <span class="rr-value" id="resNet">—</span>
-          </div>
-          <svg class="spark" id="sparkNet"></svg>
-        </div>
-      </div>
-      <div class="res-note" id="resSpec">—</div>
+        <div class="hb-value"><span class="hb-num" id="hbNetVal">—</span><span class="hb-unit" id="hbNetUnit">MB/s</span></div>
+        <div class="hb-sub" id="hbNetSub">峰值 — · 当前 —</div>
+        <svg class="hb-spark" id="hbNetSpark" preserveAspectRatio="none" aria-hidden="true" style="color:var(--good)"></svg>
+      </article>
+    </div>
+
+    <div class="hb-foot reveal">
+      <span id="resState">实例状态 —</span>
+      <span class="dotline"></span>
+      <span id="resSpec">—</span>
+      <span class="dotline"></span>
+      <span id="resSrc">等待同步</span>
     </div>
   </div>
 </section>
@@ -635,7 +672,7 @@
       <div class="feature-card reveal" style="padding:2rem 1.5rem;">
         <div class="feature-num">STEP 03</div>
         <h3 style="font-size:1.15rem;">添加服务器</h3>
-        <p>点击"多人游戏" → "添加服务器"，服务器名称随意，地址填 <code>mm.rainplay.cn:46487</code>。</p>
+        <p>点击"多人游戏" → "添加服务器"，服务器名称随意，地址填 <code>pm.rainplay.cn:46487</code>。</p>
       </div>
       <div class="feature-card reveal" style="padding:2rem 1.5rem;">
         <div class="feature-num">STEP 04</div>
@@ -675,18 +712,13 @@
 
 <div class="toast" id="toast"><span class="toast-dot"></span><span id="toastText">已复制到剪贴板</span></div>
 
-<script type="importmap">
-{ "imports": { "three": "https://unpkg.com/three@0.183/build/three.module.js" } }
-</script>
+<script>
 
-<script type="module">
-import * as THREE from 'three';
-
+const root = document.documentElement;
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isCoarse = window.matchMedia('(pointer: coarse)').matches;
 
 /* THEME */
-const root = document.documentElement;
 const themeToggle = document.getElementById('themeToggle');
 const savedTheme = localStorage.getItem('dawnshine-theme');
 if (savedTheme) root.setAttribute('data-theme', savedTheme);
@@ -697,84 +729,180 @@ themeToggle.addEventListener('click', () => {
   localStorage.setItem('dawnshine-theme', next);
 });
 
-/* PARTICLES */
-if (!prefersReducedMotion) try {
+/* ============ BACKGROUND · 破晓尘光 ============
+   改用纯 Canvas 2D，不再从 unpkg 动态 import three.js。
+   原因：原先背景、入场动画、状态查询全在同一个 <script type="module"> 里，
+   只要 CDN 慢一拍或被拦截，整段脚本一起不执行 —— 背景没了，标题也永远透明。
+   现在背景自成一块，挂了也只影响自己。 */
+(function dawnDust(){
   const canvas = document.getElementById('bg-canvas');
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
-  camera.position.z = 8;
-  const COUNT = isCoarse ? 600 : 1200;
-  const positions = new Float32Array(COUNT*3), sizes = new Float32Array(COUNT), offsets = new Float32Array(COUNT);
-  for (let i=0;i<COUNT;i++){
-    positions[i*3]=(Math.random()-0.5)*22; positions[i*3+1]=(Math.random()-0.5)*16; positions[i*3+2]=(Math.random()-0.5)*14;
-    sizes[i]=Math.random()*1.6+0.3; offsets[i]=Math.random()*Math.PI*2;
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(positions,3));
-  geo.setAttribute('aSize', new THREE.BufferAttribute(sizes,1));
-  geo.setAttribute('aOffset', new THREE.BufferAttribute(offsets,1));
-  const mat = new THREE.ShaderMaterial({
-    uniforms:{ uTime:{value:0}, uColor:{value:new THREE.Color(0xe8a87c)} },
-    vertexShader:`attribute float aSize;attribute float aOffset;uniform float uTime;varying float vAlpha;
-      void main(){vec3 p=position;p.y+=sin(uTime*0.3+aOffset)*0.4;p.x+=cos(uTime*0.25+aOffset*0.7)*0.3;
-      vec4 mv=modelViewMatrix*vec4(p,1.0);gl_PointSize=aSize*(180.0/-mv.z);gl_Position=projectionMatrix*mv;
-      vAlpha=0.45+0.55*sin(uTime*0.6+aOffset);}`,
-    fragmentShader:`varying float vAlpha;uniform vec3 uColor;void main(){vec2 uv=gl_PointCoord-vec2(0.5);
-      float d=length(uv);if(d>0.5)discard;float a=smoothstep(0.5,0.0,d)*vAlpha;gl_FragColor=vec4(uColor,a*0.55);}`,
-    transparent:true, depthWrite:false, blending:THREE.AdditiveBlending
-  });
-  const points = new THREE.Points(geo, mat);
-  scene.add(points);
-  let mouseX=0, mouseY=0, targetRotX=0, targetRotY=0;
-  if (!isCoarse) window.addEventListener('mousemove', e=>{
-    mouseX=(e.clientX/window.innerWidth-0.5)*2; mouseY=(e.clientY/window.innerHeight-0.5)*2;
-  });
-  const clock = new THREE.Clock();
-  let visible = true;
-  new IntersectionObserver(es=>{visible=es[0].isIntersecting;}).observe(canvas);
-  function animate(){
-    requestAnimationFrame(animate);
-    if(!visible) return;
-    const t = clock.getElapsedTime();
-    mat.uniforms.uTime.value = t;
-    targetRotY += (mouseX*0.15 - targetRotY)*0.04;
-    targetRotX += (mouseY*0.10 - targetRotX)*0.04;
-    points.rotation.y = targetRotY + t*0.02;
-    points.rotation.x = targetRotX;
-    const theme = root.getAttribute('data-theme');
-    const tc = theme==='dark' ? new THREE.Color(0xe8a87c) : new THREE.Color(0xc9612a);
-    mat.uniforms.uColor.value.lerp(tc, 0.05);
-    renderer.render(scene, camera);
-  }
-  animate();
-  window.addEventListener('resize', ()=>{
-    camera.aspect = window.innerWidth/window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-  });
-} catch(e) { /* WebGL 不可用时跳过粒子背景，不影响状态与曲线渲染 */ }
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
 
-/* HERO INTRO — 六拍编排，新增 tagline */
-const heroEls = [
-  { el: document.getElementById('heroEyebrow'), delay: 100 },
-  { el: document.getElementById('heroTagline'), delay: 250 },
-  { el: document.querySelector('.hero-title .line[data-line="1"]'), delay: 300 },
-  { el: document.querySelector('.hero-title .line[data-line="2"]'), delay: 420 },
-  { el: document.getElementById('heroSub'), delay: 700 },
-  { el: document.getElementById('heroCta'), delay: 880 },
-  { el: document.getElementById('heroStats'), delay: 1050 }
+  const DARK_RGB  = [232, 168, 124];
+  const LIGHT_RGB = [201, 97, 42];
+  const S = 64;
+
+  function makeSprite(rgb){
+    const c = document.createElement('canvas');
+    c.width = c.height = S;
+    const x = c.getContext('2d');
+    const g = x.createRadialGradient(S/2, S/2, 0, S/2, S/2, S/2);
+    g.addColorStop(0,    'rgba(' + rgb.join(',') + ',1)');
+    g.addColorStop(0.32, 'rgba(' + rgb.join(',') + ',0.40)');
+    g.addColorStop(1,    'rgba(' + rgb.join(',') + ',0)');
+    x.fillStyle = g;
+    x.fillRect(0, 0, S, S);
+    return c;
+  }
+  const spriteDark  = makeSprite(DARK_RGB);
+  const spriteLight = makeSprite(LIGHT_RGB);
+
+  let W = 0, H = 0, dpr = 1, motes = [], rafId = null, last = 0, t = 0;
+  const ptr = { x: 0, y: 0, tx: 0, ty: 0 };
+
+  function isDark(){ return root.getAttribute('data-theme') !== 'light'; }
+
+  function seed(){
+    const count = Math.max(46, Math.min(150, Math.round(W * H / 15000)));
+    motes = new Array(count).fill(0).map(function(){
+      const depth = 0.35 + Math.random() * 0.65;
+      return {
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: (0.9 + Math.random() * 2.4) * depth,
+        vy: (5 + Math.random() * 16) * depth,
+        swAmp: 6 + Math.random() * 26,
+        swFreq: 0.15 + Math.random() * 0.45,
+        twFreq: 0.35 + Math.random() * 0.9,
+        ph: Math.random() * Math.PI * 2,
+        alpha: 0.35 + Math.random() * 0.5,
+        depth: depth
+      };
+    });
+  }
+
+  let reseedW = 0, reseedH = 0;
+  function resize(){
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    // 手机上地址栏一收一放也会触发 resize，高度抖动时不重新撒粒子，免得画面整体跳一下
+    const needReseed = Math.abs(W - reseedW) > 2 || Math.abs(H - reseedH) > 140;
+    reseedW = W; reseedH = H;
+    canvas.width  = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    canvas.style.width  = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (needReseed || !motes.length) seed();
+    if (prefersReducedMotion) draw(0);
+  }
+
+  function draw(dt){
+    if (!W || !H) return;
+    t += dt;
+    ptr.x += (ptr.tx - ptr.x) * 0.045;
+    ptr.y += (ptr.ty - ptr.y) * 0.045;
+
+    ctx.clearRect(0, 0, W, H);
+    const dark = isDark();
+    const sprite = dark ? spriteDark : spriteLight;
+    // 暗色加色叠出光晕；亮色用普通混合，否则整页会糊成一片白
+    ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over';
+
+    for (let i = 0; i < motes.length; i++){
+      const m = motes[i];
+      if (dt > 0){
+        m.y -= m.vy * dt;
+        if (m.y < -40){ m.y = H + 40; m.x = Math.random() * W; }
+      }
+      const x = m.x + Math.sin(t * m.swFreq + m.ph) * m.swAmp + ptr.x * m.depth * 16;
+      const y = m.y + ptr.y * m.depth * 9;
+      if (x < -60 || x > W + 60) continue;
+
+      const flicker = 0.55 + 0.45 * Math.sin(t * m.twFreq + m.ph);
+      let a = m.alpha * flicker * (dark ? 0.85 : 0.45);
+      if (a <= 0.012) continue;
+      if (a > 1) a = 1;
+
+      ctx.globalAlpha = a;
+      const size = m.r * (dark ? 6.4 : 5.2);
+      ctx.drawImage(sprite, x - size / 2, y - size / 2, size, size);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function loop(now){
+    rafId = requestAnimationFrame(loop);
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    draw(dt);
+  }
+
+  function start(){
+    if (rafId !== null || prefersReducedMotion) return;
+    last = performance.now();
+    rafId = requestAnimationFrame(loop);
+  }
+  function stop(){
+    if (rafId !== null){ cancelAnimationFrame(rafId); rafId = null; }
+  }
+
+  resize();
+  start();
+
+  window.addEventListener('resize', resize, { passive: true });
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden) stop(); else start();
+  });
+  if (!isCoarse && !prefersReducedMotion){
+    window.addEventListener('pointermove', function(e){
+      ptr.tx = (e.clientX / window.innerWidth - 0.5) * 2;
+      ptr.ty = (e.clientY / window.innerHeight - 0.5) * 2;
+    }, { passive: true });
+  }
+})();
+
+/* ============ HERO INTRO ============
+   原来这份列表漏掉了 .hero-title 本身，而它在 CSS 里是 opacity:0；
+   里面两行字虽然做了位移动画，但父容器一直透明 —— 首页那块大空白就是它。 */
+const heroIntro = [
+  ['.hero-eyebrow',  80],
+  ['.hero-tagline', 200],
+  ['.hero-title',   260],
+  ['.hero-sub',     740],
+  ['.hero-cta',     880],
+  ['.hero-stats',  1020]
 ];
-heroEls.forEach(({el, delay}) => {
+heroIntro.forEach(function(item){
+  const el = document.querySelector(item[0]);
   if (!el) return;
-  setTimeout(()=>{
-    el.style.transition = 'opacity 1100ms cubic-bezier(.22,1,.36,1), transform 1100ms cubic-bezier(.22,1,.36,1)';
+  setTimeout(function(){
+    el.style.transition = 'opacity 1000ms cubic-bezier(.22,1,.36,1), transform 1000ms cubic-bezier(.22,1,.36,1)';
     el.style.opacity = '1';
     el.style.transform = 'translateY(0)';
-  }, delay);
+  }, item[1]);
 });
+// 标题两行做一次遮蔽上移
+document.querySelectorAll('.hero-title .line').forEach(function(line, i){
+  setTimeout(function(){
+    line.style.transition = 'transform 1000ms cubic-bezier(.22,1,.36,1)';
+    line.style.transform = 'translateY(0)';
+  }, 340 + i * 130);
+});
+// 兜底：脚本被拦截或中途报错时，2.6 秒后强制显示，不留空白
+setTimeout(function(){
+  document.querySelectorAll('.hero-eyebrow,.hero-tagline,.hero-title,.hero-sub,.hero-cta,.hero-stats').forEach(function(el){
+    if (getComputedStyle(el).opacity === '0'){
+      el.style.transition = 'opacity 700ms ease';
+      el.style.opacity = '1';
+      el.style.transform = 'none';
+    }
+  });
+  document.querySelectorAll('.hero-title .line').forEach(function(l){ l.style.transform = 'none'; });
+}, 2600);
 
 /* REVEAL */
 const ro = new IntersectionObserver(es=>{
@@ -783,7 +911,10 @@ const ro = new IntersectionObserver(es=>{
 document.querySelectorAll('.reveal').forEach(el=>ro.observe(el));
 
 /* COPY IP */
+/* 页面里所有地址都从这一处取，避免出现 pm / mm、47983 / 46487 混用 */
 const SERVER_IP = 'pm.rainplay.cn:46487';
+const SRV_HOST = SERVER_IP.split(':')[0];
+const SRV_PORT = SERVER_IP.split(':')[1];
 const toast = document.getElementById('toast');
 const toastText = document.getElementById('toastText');
 function showToast(msg){
@@ -806,7 +937,13 @@ function copyIP(btn){
 document.getElementById('copyBtn').addEventListener('click', e=>copyIP(e.currentTarget));
 document.getElementById('copyHeroIp').addEventListener('click', ()=>copyIP(null));
 
-/* ============ SERVER STATUS — list.mczfw.com ============ */
+/* ============ SERVER STATUS ============
+   查询源换成国内可用的公开接口，按顺序逐个尝试，第一个成功的就用：
+     1. uapis.cn    —— 国内平台，免注册、CORS 放行、返回最全，首选
+     2. mcsrvstat.us—— 海外，最稳，作兜底
+     3. mcapi.us    —— 老牌兜底
+     4. minetools   —— 最后一层，不取它的 latency（节点在境外，数字会虚高）
+   "响应"那一格由浏览器自己计时，测的是本次查询的往返耗时，量级与国内直连一致。 */
 const statusPill = document.getElementById('statusPill');
 const statusPillText = document.getElementById('statusPillText');
 const serverIconEl = document.getElementById('serverIcon');
@@ -827,124 +964,304 @@ const hsVersion = document.getElementById('hsVersion');
 
 function setStatus(state){
   statusPill.className = 'status-pill ' + state;
-  statusPillText.textContent = state==='online' ? '在线' : state==='offline' ? '离线' : '检测中';
+  statusPillText.textContent = state === 'online' ? '在线' : state === 'offline' ? '离线' : '检测中';
 }
 
-// 剥离 Minecraft 格式化代码（§ 或 & + 颜色/格式字符），避免 MOTD / 版本里出现乱码
+// 剥离 Minecraft 格式化代码（§ / & + 颜色、格式字符）
 function cleanMcText(str){
   if (str == null) return '';
   return String(str)
-    .replace(/§[0-9a-fk-orx]/gi, '')      // § 颜色/格式码
-    .replace(/\u00A7[0-9a-fk-orx]/gi, '') // Unicode § 码
-    .replace(/&[0-9a-fk-orx]/gi, '')      // & 颜色/格式码（部分接口使用）
+    .replace(/§[0-9a-fk-orx]/gi, '')
+    .replace(/\u00A7[0-9a-fk-orx]/gi, '')
+    .replace(/&[0-9a-fk-orx]/gi, '')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
-async function fetchStatus(){
+const PROVIDERS = [
+  {
+    name: 'uapis',
+    url: function(){
+      return 'https://uapis.cn/api/v1/game/minecraft/serverstatus?server=' + encodeURIComponent(SERVER_IP);
+    },
+    parse: function(d){
+      if (!d || d.online !== true) return null;
+      return {
+        motd: cleanMcText(d.motd_clean),
+        online: Number(d.players) || 0,
+        max: Number(d.max_players) || 0,
+        version: d.version || '',
+        icon: d.favicon_url || null
+      };
+    }
+  },
+  {
+    name: 'mcsrvstat',
+    url: function(){ return 'https://api.mcsrvstat.us/3/' + SERVER_IP; },
+    parse: function(d){
+      if (!d || d.online !== true || !d.players) return null;
+      const clean = d.motd && d.motd.clean;
+      return {
+        motd: Array.isArray(clean) ? clean.map(cleanMcText).join(' ').trim() : cleanMcText(clean),
+        online: Number(d.players.online) || 0,
+        max: Number(d.players.max) || 0,
+        version: ((d.software ? d.software + ' ' : '') + (d.version || '')).trim(),
+        icon: d.icon || null
+      };
+    }
+  },
+  {
+    name: 'mcapi',
+    url: function(){
+      return 'https://mcapi.us/server/status?ip=' + SRV_HOST + '&port=' + SRV_PORT;
+    },
+    parse: function(d){
+      if (!d || d.online !== true) return null;
+      return {
+        motd: cleanMcText(d.motd),
+        online: Number(d.players && d.players.now) || 0,
+        max: Number(d.players && d.players.max) || 0,
+        version: d.server ? d.server.name : '',
+        icon: d.favicon || null
+      };
+    }
+  },
+  {
+    name: 'minetools',
+    url: function(){ return 'https://api.minetools.eu/ping/' + SRV_HOST + '/' + SRV_PORT; },
+    parse: function(d){
+      if (!d || !d.players || (!d.version && !d.description)) return null;
+      return {
+        motd: cleanMcText(d.description),
+        online: Number(d.players.online) || 0,
+        max: Number(d.players.max) || 0,
+        version: d.version ? d.version.name : '',
+        icon: d.favicon || null
+      };
+    }
+  }
+];
+
+async function askProvider(p){
+  const ctl = new AbortController();
+  const timer = setTimeout(function(){ ctl.abort(); }, 8000);
   try {
-    const res = await fetch(`https://list.mczfw.com/api/${SERVER_IP}`, { cache: 'no-store' });
+    const res = await fetch(p.url(), { cache: 'no-store', signal: ctl.signal });
     if (!res.ok) throw new Error('http ' + res.status);
     const data = await res.json();
-
-    if (data.p !== undefined && data.p !== null) {
-      setStatus('online');
-
-      const motd = cleanMcText(data.motd || '');
-      serverMotdEl.textContent = motd || '—';
-      serverMotdEl.title = motd;
-
-      const host = cleanMcText(data.host || data.hostname || '');
-      if (host) serverNameEl.textContent = host;
-
-      const onNum = Number(data.p) || 0;
-      const maxNum = Number(data.mp) || 0;
-      playerOnlineEl.textContent = onNum;
-      playerMaxEl.textContent = maxNum || '—';
-      playerBarFill.style.width = (maxNum > 0 ? (onNum / maxNum * 100) : 0) + '%';
-
-      const ver = cleanMcText(data.version || '');
-      if (ver) {
-        serverVersionEl.textContent = ver;
-        footerVersionEl.textContent = ver.toUpperCase();
-      }
-
-      const latency = Number(data.ping);
-      const latencyStr = (latency >= 0 && !isNaN(latency)) ? latency : '—';
-      serverLatencyEl.textContent = latencyStr;
-
-      if (data.logo) {
-        serverIconEl.innerHTML = `<img src="${data.logo}" alt="server icon" style="width:100%;height:100%;object-fit:cover;image-rendering:pixelated">`;
-      }
-
-      // 同步到 hero 数据条
-      hsOnline.textContent = onNum;
-      hsMax.textContent = maxNum || '—';
-      hsLatency.textContent = latencyStr;
-      hsVersion.textContent = ver || '—';
-
-    } else {
-      setStatus('offline');
-      serverMotdEl.textContent = '服务器当前未响应，请稍后再试';
-      playerOnlineEl.textContent = '0';
-      playerMaxEl.textContent = '—';
-      serverVersionEl.textContent = '—';
-      serverLatencyEl.textContent = '—';
-      playerBarFill.style.width = '0%';
-      hsOnline.textContent = '0';
-      hsMax.textContent = '—';
-      hsLatency.textContent = '—';
-      hsVersion.textContent = '—';
-    }
-  } catch (err) {
-    setStatus('offline');
-    serverMotdEl.textContent = '无法连接状态服务，请直接尝试加入';
-    playerOnlineEl.textContent = '—';
-    playerMaxEl.textContent = '—';
-    serverVersionEl.textContent = '—';
-    serverLatencyEl.textContent = '—';
-    hsOnline.textContent = '—';
-    hsMax.textContent = '—';
-    hsLatency.textContent = '—';
-    hsVersion.textContent = '—';
+    const parsed = p.parse(data);
+    if (!parsed) throw new Error('no data');
+    return parsed;
+  } finally {
+    clearTimeout(timer);
   }
 }
+
+function renderOnline(d, ms){
+  setStatus('online');
+
+  const motd = d.motd && d.motd.length ? d.motd : '—';
+  serverMotdEl.textContent = motd;
+  serverMotdEl.title = motd;
+
+  playerOnlineEl.textContent = d.online;
+  playerMaxEl.textContent = d.max || '—';
+  playerBarFill.style.width = (d.max > 0 ? Math.min(100, d.online / d.max * 100) : 0) + '%';
+
+  const ver = d.version ? cleanMcText(d.version) : '';
+  if (ver){
+    serverVersionEl.textContent = ver;
+    footerVersionEl.textContent = ver.toUpperCase();
+  }
+
+  serverLatencyEl.textContent = ms;
+  hsOnline.textContent = d.online;
+  hsMax.textContent = d.max || '—';
+  hsLatency.textContent = ms;
+  hsVersion.textContent = ver || '—';
+
+  if (d.icon && /^data:image\//i.test(d.icon)){
+    const img = serverIconEl.querySelector('img');
+    const old = img && img.getAttribute('src');
+    if (old !== d.icon) serverIconEl.innerHTML = '<img src="' + d.icon + '" alt="server icon">';
+  }
+}
+
+function renderOffline(msg){
+  setStatus('offline');
+  serverMotdEl.textContent = msg;
+  serverMotdEl.title = msg;
+  playerOnlineEl.textContent = '—';
+  playerMaxEl.textContent = '—';
+  serverVersionEl.textContent = '—';
+  serverLatencyEl.textContent = '—';
+  playerBarFill.style.width = '0%';
+  hsOnline.textContent = '—';
+  hsMax.textContent = '—';
+  hsLatency.textContent = '—';
+  hsVersion.textContent = '—';
+}
+
+async function fetchStatus(){
+  setStatus('loading');
+  for (let i = 0; i < PROVIDERS.length; i++){
+    const t0 = performance.now();
+    try {
+      const data = await askProvider(PROVIDERS[i]);
+      const ms = Math.round(performance.now() - t0);
+      renderOnline(data, ms);
+      console.debug('[Dawn Shine] 状态来源：' + PROVIDERS[i].name + ' · ' + ms + 'ms');
+      return;
+    } catch (err) {
+      console.debug('[Dawn Shine] ' + PROVIDERS[i].name + ' 未返回，换下一个');
+    }
+  }
+  renderOffline('服务器当前未响应，可直接尝试直连');
+}
+
 fetchStatus();
 setInterval(fetchStatus, 60000);
 
-/* ============ 雨云实例资源 — 同域名接口 /api/status ============ */
-// 接口由网站自己的 Cloudflare Pages Function 提供（functions/api/status.js），
-// 与页面同域名，所以不存在跨域、也不受 workers.dev 封锁影响。密钥在 Pages 环境变量里。
+/* ============ 实时指标 · 过去 60 秒的心跳 ============
+   数据仍来自站点自己的 Cloudflare Pages Function：
+     /api/status  —— 雨云实例状态 + 当前 CPU / 内存百分比
+     /api/monitor —— 近 60 点序列（cpu / mem / netin / netout）
+   接口没部署时安静地显示"—"，不编造数字，也不反复空转。 */
 const RAINYUN_WORKER = '/api/status';
-const RAINYUN_READY = !RAINYUN_WORKER.includes('把这里换成');
 
-const resSrcEl = document.getElementById('resSrc');
+const resSrcEl   = document.getElementById('resSrc');
 const resStateEl = document.getElementById('resState');
-const resCpuEl = document.getElementById('resCpu');
-const resMemEl = document.getElementById('resMem');
-const resSpecEl = document.getElementById('resSpec');
+const resSpecEl  = document.getElementById('resSpec');
 
-// 给监控趋势迷你折线用：CPU 原始值 / 核数 = 百分比，内存原始字节 / 总字节 = 百分比
+const HB = {
+  cpu: {
+    val: document.getElementById('hbCpuVal'),
+    time: document.getElementById('hbCpuTime'),
+    sub: document.getElementById('hbCpuSub'),
+    spark: document.getElementById('hbCpuSpark')
+  },
+  mem: {
+    val: document.getElementById('hbMemVal'),
+    time: document.getElementById('hbMemTime'),
+    sub: document.getElementById('hbMemSub'),
+    spark: document.getElementById('hbMemSpark')
+  },
+  net: {
+    val: document.getElementById('hbNetVal'),
+    unit: document.getElementById('hbNetUnit'),
+    time: document.getElementById('hbNetTime'),
+    sub: document.getElementById('hbNetSub'),
+    spark: document.getElementById('hbNetSpark')
+  }
+};
+
 let coreCount = null;
 let memTotalBytes = null;
+let lastUsage = null;
 
 const RES_STATE_TEXT = {
   running: '运行中', stopped: '已停止', starting: '启动中', stopping: '停止中',
   restarting: '重启中', pending: '创建中', rebuilding: '重建中', suspended: '已暂停'
 };
 
-function setResDash(){
-  resStateEl.textContent = '—'; resCpuEl.textContent = '—';
-  resMemEl.textContent = '—'; resSpecEl.textContent = '—';
-}
-
-// 实时用量（百分比）格式化，0 也要正常显示
 function fmtPct(v){
   const n = Number(v);
   return (v === 0 || v) && !isNaN(n) ? n.toFixed(1) : '—';
 }
+function pad2(n){ return n < 10 ? '0' + n : '' + n; }
+function stamp(sec){
+  if (sec == null) return '--:--:-- · ---';
+  const d = new Date(Number(sec) * 1000);
+  if (isNaN(d.getTime())) return '--:--:-- · ---';
+  return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds()) +
+    ' · ' + String(d.getMilliseconds()).padStart(3, '0');
+}
+function stampNow(){
+  const d = new Date();
+  return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds()) +
+    ' · ' + String(d.getMilliseconds()).padStart(3, '0');
+}
+function rateParts(b){
+  const n = Number(b) || 0;
+  if (n >= 1048576) return { n: (n / 1048576).toFixed(2), u: 'MB/s' };
+  if (n >= 1024) return { n: (n / 1024).toFixed(1), u: 'KB/s' };
+  return { n: n.toFixed(0), u: 'B/s' };
+}
+
+/* 细线心跳图：面积极淡，只有一条线 + 末端一个点 */
+function drawSpark(svg, values){
+  if (!svg) return;
+  const W = 600, H = 58, P = 5;
+  const pts = [];
+  let min = Infinity, max = -Infinity, n = 0;
+  values.forEach(function(v, i){
+    if (v == null || isNaN(v)) return;
+    n++;
+    if (v < min) min = v;
+    if (v > max) max = v;
+  });
+  if (n < 2){
+    svg.innerHTML = '<line x1="0" y1="' + (H * 0.72) + '" x2="' + W + '" y2="' + (H * 0.72) +
+      '" stroke="currentColor" stroke-opacity="0.18" stroke-width="1" vector-effect="non-scaling-stroke"/>';
+    return;
+  }
+  const range = (max - min) || 0;
+  const top = H * 0.22, bottom = H * 0.84;
+  // 采样点不足整窗时，线只画到已采样的位置，右侧留白交给基线
+  const slots = Math.max(values.length, 12);
+  const spanX = (W - P * 2) * (values.length / slots);
+  const stepX = values.length > 1 ? spanX / (values.length - 1) : 0;
+  values.forEach(function(v, i){
+    if (v == null || isNaN(v)) return;
+    const k = range === 0 ? 0.55 : (v - min) / range;
+    pts.push({ x: P + i * stepX, y: bottom - k * (bottom - top) });
+  });
+
+  // Catmull-Rom 转贝塞尔，让线看起来是"呼吸"而不是锯齿
+  let d = 'M ' + pts[0].x.toFixed(2) + ' ' + pts[0].y.toFixed(2);
+  for (let i = 0; i < pts.length - 1; i++){
+    const p0 = pts[i - 1] || pts[i];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[i + 2] || p2;
+    const c1x = p1.x + (p2.x - p0.x) / 6, c1y = p1.y + (p2.y - p0.y) / 6;
+    const c2x = p2.x - (p3.x - p1.x) / 6, c2y = p2.y - (p3.y - p1.y) / 6;
+    d += ' C ' + c1x.toFixed(2) + ' ' + c1y.toFixed(2) + ', ' +
+                 c2x.toFixed(2) + ' ' + c2y.toFixed(2) + ', ' +
+                 p2.x.toFixed(2) + ' ' + p2.y.toFixed(2);
+  }
+  const first = pts[0], last = pts[pts.length - 1];
+  const area = d + ' L ' + last.x.toFixed(2) + ' ' + H + ' L ' + first.x.toFixed(2) + ' ' + H + ' Z';
+
+  const rect = svg.getBoundingClientRect();
+  const sx = rect.width ? rect.width / W : 1;
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  svg.innerHTML =
+    '<line x1="0" y1="' + (H * 0.84).toFixed(2) + '" x2="' + W + '" y2="' + (H * 0.84).toFixed(2) +
+      '" stroke="currentColor" stroke-opacity="0.16" stroke-width="1" vector-effect="non-scaling-stroke"/>' +
+    '<path d="' + area + '" fill="currentColor" fill-opacity="0.05" stroke="none"/>' +
+    '<path d="' + d + '" fill="none" stroke="currentColor" stroke-width="1.6" ' +
+      'stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
+    '<circle cx="0" cy="0" r="2.2" fill="currentColor" transform="translate(' +
+      last.x.toFixed(2) + ',' + last.y.toFixed(2) + ') scale(' + (1 / sx).toFixed(3) + ',1)"/>';
+}
+
+function peakOf(values){
+  let m = null;
+  values.forEach(function(v){
+    if (v == null || isNaN(v)) return;
+    if (m === null || v > m) m = v;
+  });
+  return m;
+}
+function currentOf(values){
+  for (let i = values.length - 1; i >= 0; i--){
+    if (values[i] != null && !isNaN(values[i])) return values[i];
+  }
+  return null;
+}
 
 async function fetchRainyunStatus(){
-  if (!RAINYUN_READY) { resSrcEl.textContent = '未配置代理'; setResDash(); return; }
   try {
     const res = await fetch(RAINYUN_WORKER, { cache: 'no-store' });
     if (!res.ok) throw new Error('http ' + res.status);
@@ -952,20 +1269,18 @@ async function fetchRainyunStatus(){
     const d = payload && (payload.data || payload);
     if (!d || d.ok === false) throw new Error('bad payload');
 
-    // 记录规格供监控迷你折线换算百分比
     coreCount = Number(d.cpu) || null;
     memTotalBytes = d.memory != null ? Number(d.memory) * 1024 * 1024 * 1024 : null;
 
-    // 实例运行状态
     const stateRaw = String(d.status || '').toLowerCase();
-    resStateEl.textContent = RES_STATE_TEXT[stateRaw] || d.status || '未知';
+    resStateEl.textContent = RES_STATE_TEXT[stateRaw] || d.status || '实例状态 未知';
 
-    // 实时用量：usage.cpu / usage.mem 均为百分比
     const usage = d.usage || {};
-    resCpuEl.textContent = fmtPct(usage.cpu);
-    resMemEl.textContent = fmtPct(usage.mem);
+    lastUsage = usage;
+    HB.cpu.val.textContent = fmtPct(usage.cpu);
+    HB.mem.val.textContent = fmtPct(usage.mem);
+    const t = stamp(usage.update_time);
 
-    // 固定规格放小字
     const specs = [];
     if (d.cpu != null) specs.push(d.cpu + ' 核');
     if (d.memory != null) specs.push(d.memory + ' GB 内存');
@@ -973,103 +1288,14 @@ async function fetchRainyunStatus(){
     if (d.egg_title) specs.push(d.egg_title);
     resSpecEl.textContent = specs.length ? specs.join(' · ') : '—';
 
-    // 数据同步时间
-    const ts = usage.update_time;
-    if (ts) {
-      const dt = new Date(Number(ts) * 1000);
-      if (!isNaN(dt)) resSrcEl.textContent = '更新于 ' + dt.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
-    } else {
-      resSrcEl.textContent = '已同步';
-    }
+    resSrcEl.textContent = usage.update_time ? '更新于 ' + (t.split(' · ')[0]) : '已同步';
   } catch (err) {
-    resSrcEl.textContent = '同步失败';
+    resSrcEl.textContent = '监控接口未接入';
+    clearInterval(resTimer);
   }
 }
-fetchRainyunStatus();
-setInterval(fetchRainyunStatus, 60000);  // 每 60 秒刷新一次实时用量
 
-/* ============ 监控趋势 · 无轴迷你折线（Sparkline） ============ */
-const sparkCpu  = document.getElementById('sparkCpu');
-const sparkMem  = document.getElementById('sparkMem');
-const sparkNet  = document.getElementById('sparkNet');
-const resNet    = document.getElementById('resNet');
-
-const SPARK_W = 200, SPARK_H = 36;
-
-// Catmull-Rom 样条转三次贝塞尔控制点，让折线变平滑
-function crToBezier(p0, p1, p2, p3, t) {
-  t = t == null ? 0.5 : t;
-  return {
-    x1: p1.x + (p2.x - p0.x) * t / 6,
-    y1: p1.y + (p2.y - p0.y) * t / 6,
-    x2: p2.x - (p3.x - p1.x) * t / 6,
-    y2: p2.y - (p3.y - p1.y) * t / 6,
-  };
-}
-
-// 生成无轴迷你折线。关键：不把数据拉满整个高度，
-// 而是固定一条靠近底部的基线，只在小幅范围内起伏——像心跳线。
-function buildSparkPath(values, width, height, pad) {
-  pad = pad || 3;
-  const w = width - pad * 2;
-  const valid = values.filter(v => v != null && !isNaN(v));
-  if (valid.length < 2) return '';
-  const min = Math.min.apply(null, valid);
-  const max = Math.max.apply(null, valid);
-  const range = max - min || 1;
-
-  // 基线贴近底部，波动幅度限制在高度的 35% 以内，避免噪声被放大成大锯齿
-  const baseline = height - pad - 2;
-  const amplitude = height * 0.35;
-
-  const pts = [];
-  const stepX = w / (values.length - 1);
-  for (let i = 0; i < values.length; i++) {
-    const v = values[i];
-    if (v == null || isNaN(v)) continue;
-    const x = pad + i * stepX;
-    const y = baseline - ((v - min) / range) * amplitude;
-    pts.push({ x, y });
-  }
-  if (pts.length < 2) return '';
-
-  let d = 'M ' + pts[0].x.toFixed(2) + ' ' + pts[0].y.toFixed(2);
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i - 1] || pts[i];
-    const p1 = pts[i];
-    const p2 = pts[i + 1];
-    const p3 = pts[i + 2] || p2;
-    const c = crToBezier(p0, p1, p2, p3, 0.5);
-    d += ' C ' + c.x1.toFixed(2) + ' ' + c.y1.toFixed(2)
-      + ', ' + c.x2.toFixed(2) + ' ' + c.y2.toFixed(2)
-      + ', ' + p2.x.toFixed(2) + ' ' + p2.y.toFixed(2);
-  }
-  return d;
-}
-
-function renderSpark(svg, values, color) {
-  const path = buildSparkPath(values, SPARK_W, SPARK_H, 3);
-  svg.setAttribute('viewBox', '0 0 ' + SPARK_W + ' ' + SPARK_H);
-  svg.setAttribute('preserveAspectRatio', 'none');
-  const stroke = color || 'var(--accent)';
-  svg.innerHTML = '<path d="' + path + '" fill="none" stroke="' + stroke +
-    '" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
-}
-
-function lastValid(arr) {
-  for (let i = arr.length - 1; i >= 0; i--) {
-    if (arr[i] != null && !isNaN(arr[i])) return arr[i];
-  }
-  return null;
-}
-
-function fmtRate(bytes) {
-  if (bytes >= 1048576) return (bytes / 1048576).toFixed(2) + '<span class="tu">MB/s</span>';
-  if (bytes >= 1024) return (bytes / 1024).toFixed(1) + '<span class="tu">KB/s</span>';
-  return bytes.toFixed(0) + '<span class="tu">B/s</span>';
-}
-
-async function fetchMonitor() {
+async function fetchMonitor(){
   try {
     const res = await fetch('/api/monitor', { cache: 'no-store' });
     if (!res.ok) throw new Error('http ' + res.status);
@@ -1077,45 +1303,71 @@ async function fetchMonitor() {
     const s = payload && payload.series;
     if (!s) throw new Error('no series');
 
-    const cpuRaw = s.cpu   || [];
-    const memRaw = s.mem   || [];
-    const netin  = s.netin || [];
+    const cpuRaw = s.cpu || [];
+    const memRaw = s.mem || [];
+    const netin = s.netin || [];
     const netout = s.netout || [];
 
-    // CPU 原始值 / 核数 = 百分比；拿不到核数就退化为原值（仍能看趋势）
-    const cpuPct = cpuRaw.map(v => {
+    const cpuPct = cpuRaw.map(function(v){
       if (v == null) return null;
       const n = Number(v);
       return coreCount ? (n / coreCount) : n;
     });
-
-    // 内存字节 / 总字节 = 百分比
-    const memPct = memRaw.map(v => {
+    const memPct = memRaw.map(function(v){
       if (v == null) return null;
       const n = Number(v);
       return memTotalBytes ? (n / memTotalBytes * 100) : n;
     });
-
-    // 网络入+出 合计
-    const netTotal = netin.map((v, i) => {
-      const inn = v == null ? 0 : Number(v);
-      const out = netout[i] == null ? 0 : Number(netout[i]);
-      return inn + out;
+    const netTotal = netin.map(function(v, i){
+      const a = v == null ? 0 : Number(v);
+      const b = netout[i] == null ? 0 : Number(netout[i]);
+      return a + b;
     });
 
-    renderSpark(sparkCpu, cpuPct, 'var(--accent)');
-    renderSpark(sparkMem, memPct, 'var(--accent)');
-    renderSpark(sparkNet, netTotal, 'var(--accent)');
+    drawSpark(HB.cpu.spark, cpuPct);
+    drawSpark(HB.mem.spark, memPct);
+    drawSpark(HB.net.spark, netTotal);
 
-    // 网络行右侧显示当前速率（CPU/内存的数值由 /api/status 提供）
-    const lastNet = lastValid(netTotal);
-    if (lastNet != null) resNet.innerHTML = fmtRate(lastNet);
+    // 峰值 · 当前
+    const cPeak = peakOf(cpuPct), cNow = currentOf(cpuPct);
+    HB.cpu.sub.textContent = '峰值 ' + (cPeak == null ? '—' : cPeak.toFixed(1)) +
+      ' · 当前 ' + (cNow == null ? '—' : cNow.toFixed(1));
+    const mPeak = peakOf(memPct), mNow = currentOf(memPct);
+    HB.mem.sub.textContent = '峰值 ' + (mPeak == null ? '—' : mPeak.toFixed(1)) +
+      ' · 当前 ' + (mNow == null ? '—' : mNow.toFixed(1));
+
+    const nPeak = peakOf(netTotal), nNow = currentOf(netTotal);
+    const pk = rateParts(nPeak), nw = rateParts(nNow);
+    HB.net.sub.textContent = '峰值 ' + pk.n + ' ' + pk.u + ' · 当前 ' + nw.n + ' ' + nw.u;
+    if (nNow != null){
+      HB.net.val.textContent = nw.n;
+      HB.net.unit.textContent = nw.u;
+    }
+    // 右上角显示采样进度：已采样点 / 窗口点数 · 60s
+    const setCount = function(vals, el){
+      if (!el) return;
+      const slots = Math.max(12, vals.length);
+      let n = 0;
+      vals.forEach(function(v){ if (v != null && !isNaN(v)) n++; });
+      el.textContent = n + ' / ' + slots + ' · 60s';
+    };
+    setCount(cpuPct, HB.cpu.time);
+    setCount(memPct, HB.mem.time);
+    setCount(netTotal, HB.net.time);
   } catch (err) {
-    // 拉取失败就保持隐藏，不打扰主界面
+    clearInterval(monTimer);
   }
 }
+
+// 首屏先铺一条静默基线，等接口回来再变成真实心跳
+drawSpark(HB.cpu.spark, []);
+drawSpark(HB.mem.spark, []);
+drawSpark(HB.net.spark, []);
+
+fetchRainyunStatus();
+let resTimer = setInterval(fetchRainyunStatus, 60000);
 fetchMonitor();
-setInterval(fetchMonitor, 60000);
+let monTimer = setInterval(fetchMonitor, 60000);
 
 /* ============ CREDIT GUARD ============ */
 (function creditGuard(){
@@ -1134,7 +1386,7 @@ setInterval(fetchMonitor, 60000);
     dot.className = 'ck-dot';
     const txt = document.createElement('span');
     // 修改：将ShirokoABDS改为可点击链接
-    txt.innerHTML = '网站由 <a href="" target="_blank" rel="noopener noreferrer"><b>' + _frozen.author + '</b></a> 制作';
+    txt.innerHTML = '网站由 <a href="http://wtcraft.cc.cd" target="_blank" rel="noopener noreferrer"><b>' + _frozen.author + '</b></a> 制作';
     wrap.appendChild(dot);
     wrap.appendChild(txt);
     return wrap;
