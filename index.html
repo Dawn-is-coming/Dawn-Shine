@@ -380,6 +380,51 @@
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .toast-dot{width:6px;height:6px;border-radius:50%;background:var(--good)}
 
+  /* ====== 封禁名单 ====== */
+  .ban-board{max-width:880px;backdrop-filter:blur(20px) saturate(1.35);-webkit-backdrop-filter:blur(20px) saturate(1.35);background:var(--bg-glass);border:1px solid var(--line);border-radius:24px;overflow:hidden}
+  .ban-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.5rem;padding:1.5rem 2rem;border-bottom:1px solid var(--line-soft);background:rgba(232,168,124,0.035)}
+  [data-theme="light"] .ban-summary{background:rgba(201,97,42,0.045)}
+  .ban-sum-item{display:flex;flex-direction:column;gap:.4rem;min-width:0}
+  .ban-sum-item .label{font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--text-mute)}
+  .ban-sum-item .num{font-family:'Inter',sans-serif;font-size:clamp(1.35rem,2.4vw,1.8rem);font-weight:300;line-height:1;letter-spacing:-.02em;color:var(--text);font-variant-numeric:tabular-nums}
+  .ban-sum-item .num.is-accent{color:var(--accent)}
+  .ban-sum-item .num.is-bad{color:var(--bad)}
+  .ban-legend{grid-column:1/-1;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.04em;color:var(--text-mute);padding-top:.35rem}
+  .ban-legend .mono{color:var(--accent)}
+  .ban-list{display:flex;flex-direction:column}
+  .ban-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:1.5rem;align-items:center;padding:1.35rem 2rem;border-bottom:1px solid var(--line-soft);transition:background 300ms ease,opacity 500ms ease,transform 500ms cubic-bezier(.22,1,.36,1)}
+  .ban-row:last-child{border-bottom:none}
+  .ban-row:hover{background:rgba(232,168,124,0.04)}
+  .ban-row.is-gone{opacity:0;transform:translateX(28px)}
+  .ban-idx{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.1em;color:var(--accent);min-width:1.9rem}
+  .ban-main{min-width:0}
+  .ban-name{font-family:'Noto Serif SC',serif;font-weight:700;font-size:1.08rem;letter-spacing:.02em;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;word-break:break-all}
+  .ban-tag{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;padding:.22rem .5rem;border-radius:100px;border:1px solid;line-height:1.2;flex:0 0 auto}
+  .ban-tag.perm{color:var(--bad);border-color:rgba(212,100,106,.35);background:rgba(212,100,106,.1)}
+  .ban-tag.temp{color:var(--accent);border-color:rgba(232,168,124,.32);background:rgba(232,168,124,.08)}
+  [data-theme="light"] .ban-tag.perm{background:rgba(192,57,43,.08)}
+  [data-theme="light"] .ban-tag.temp{background:rgba(201,97,42,.08)}
+  .ban-reason{font-size:.86rem;color:var(--text-soft);line-height:1.65;margin-top:.25rem;word-break:break-word}
+  .ban-reason::before{content:'原因 / ';font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.12em;color:var(--text-mute)}
+  .ban-time{text-align:right;flex:0 0 auto}
+  .ban-remain{font-family:'JetBrains Mono',monospace;font-size:.98rem;font-weight:500;color:var(--text);letter-spacing:.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ban-row.is-perm .ban-remain{color:var(--bad);letter-spacing:.1em}
+  .ban-until{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-mute);letter-spacing:.04em;margin-top:.2rem;white-space:nowrap}
+  .ban-state{padding:3.25rem 2rem;text-align:center;color:var(--text-mute);font-size:.9rem;line-height:1.8}
+  .ban-state strong{display:block;font-family:'Noto Serif SC',serif;font-weight:700;font-size:1.05rem;color:var(--text-soft);margin-bottom:.35rem}
+  .ban-state .bs-mark{display:inline-flex;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);align-items:center;justify-content:center;color:var(--accent);margin-bottom:1rem}
+  .footer-admin{color:var(--text-soft);text-decoration:none;border-bottom:1px solid var(--line);transition:color 300ms ease,border-color 300ms ease}
+  .footer-admin:hover{color:var(--accent);border-color:var(--accent)}
+  @media (max-width:640px){
+    .ban-summary{grid-template-columns:1fr 1fr;gap:1rem 1.25rem;padding:1.25rem}
+    .ban-sum-item .num{font-size:1.5rem}
+    .ban-row{grid-template-columns:auto minmax(0,1fr);gap:.55rem 1rem;padding:1.1rem 1.25rem}
+    .ban-time{grid-column:2;text-align:left}
+    .ban-remain{font-size:.9rem}
+    .ban-until{white-space:normal}
+    .ban-state{padding:2.5rem 1.25rem}
+  }
+
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
     .reveal{opacity:1;transform:none}
@@ -402,6 +447,7 @@
       <a href="#about">关于</a>
       <a href="#timeline">时间线</a>
       <a href="#rules">规则</a>
+      <a href="#bans">封禁</a>
       <a href="#join">加入</a>
     </div>
     <button class="theme-toggle" id="themeToggle" aria-label="切换主题">
@@ -656,6 +702,41 @@
   </div>
 </section>
 
+<section id="bans">
+  <div class="container">
+    <div class="section-head sec-head-row reveal" style="max-width:880px">
+      <div>
+        <span class="eyebrow">BAN LIST · 封禁名单</span>
+        <h2>被<span class="hb-accent">黎明</span>拒之门外</h2>
+      </div>
+      <span class="head-note" id="banUpdated">同步中…</span>
+    </div>
+
+    <div class="ban-board reveal">
+      <div class="ban-summary">
+        <div class="ban-sum-item">
+          <span class="label">在册封禁</span>
+          <span class="num is-accent" id="banCount">—</span>
+        </div>
+        <div class="ban-sum-item">
+          <span class="label">永久封禁</span>
+          <span class="num is-bad" id="banPerm">—</span>
+        </div>
+        <div class="ban-sum-item">
+          <span class="label">最近解封</span>
+          <span class="num" id="banNext" style="font-size:clamp(1rem,1.8vw,1.25rem);">—</span>
+        </div>
+        <div class="ban-legend">
+          <span class="mono">30s</span> 自动同步 · 到达解封时间后自动移出名单 · 名单仅展示生效中的封禁
+        </div>
+      </div>
+      <div class="ban-list" id="banList" aria-live="polite">
+        <div class="ban-state">正在读取封禁名单…</div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section id="join">
   <div class="container">
     <div class="section-head reveal">
@@ -704,6 +785,7 @@
         <div>SERVER · pm.rainplay.cn:46487</div>
         <div>SINCE · 2026.03</div>
         <div>VERSION · <span id="footerVersion">JAVA EDITION</span></div>
+        <div>ADMIN · <a class="footer-admin" href="admin.html">封禁后台</a></div>
         <div>© 2026 黎明初露版权所有</div>
       </div>
     </div>
@@ -1368,6 +1450,181 @@ fetchRainyunStatus();
 let resTimer = setInterval(fetchRainyunStatus, 60000);
 fetchMonitor();
 let monTimer = setInterval(fetchMonitor, 60000);
+
+/* ============ BAN LIST ============
+   前台封禁名单：读取 /api/bans 的生效中记录，按解封时间倒计时。
+   倒计时归零即从 DOM 中移除，并同步刷新顶部统计。 */
+(function banList(){
+  const listEl = document.getElementById('banList');
+  if (!listEl) return;
+  const countEl = document.getElementById('banCount');
+  const permEl = document.getElementById('banPerm');
+  const nextEl = document.getElementById('banNext');
+  const updatedEl = document.getElementById('banUpdated');
+
+  let rows = [];
+
+  function pad(n){ return n < 10 ? '0' + n : String(n); }
+  function fmtRemain(ms){
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const d = Math.floor(total / 86400);
+    const h = Math.floor(total % 86400 / 3600);
+    const m = Math.floor(total % 3600 / 60);
+    const s = total % 60;
+    return (d > 0 ? d + ' 天 ' : '') + pad(h) + ':' + pad(m) + ':' + pad(s);
+  }
+  function fmtDate(ts){
+    const d = new Date(ts);
+    return d.getFullYear() + '.' + pad(d.getMonth() + 1) + '.' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function fmtClock(ts){
+    const d = new Date(ts);
+    return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  }
+  function tag(text, kind){
+    const el = document.createElement('span');
+    el.className = 'ban-tag ' + kind;
+    el.textContent = text;
+    return el;
+  }
+  function stateBox(title, note){
+    listEl.innerHTML = '';
+    const box = document.createElement('div');
+    box.className = 'ban-state';
+    const mark = document.createElement('span');
+    mark.className = 'bs-mark';
+    mark.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+    const head = document.createElement('strong');
+    head.textContent = title;
+    box.appendChild(mark);
+    box.appendChild(head);
+    if (note) box.appendChild(document.createTextNode(note));
+    listEl.appendChild(box);
+  }
+  function resetSummary(){
+    countEl.textContent = '—';
+    permEl.textContent = '—';
+    nextEl.textContent = '—';
+  }
+  function updateSummary(){
+    let permanent = 0;
+    let next = null;
+    rows.forEach(function(entry){
+      if (entry.ban.permanent){ permanent++; return; }
+      if (!next || entry.ban.expiresAt < next) next = entry.ban.expiresAt;
+    });
+    countEl.textContent = rows.length;
+    permEl.textContent = permanent;
+    nextEl.textContent = next ? fmtDate(next) : '—';
+  }
+  function paint(entry){
+    const ban = entry.ban;
+    if (ban.permanent){
+      entry.remain.textContent = '永久封禁';
+      entry.until.textContent = '不予解封';
+      return;
+    }
+    const left = ban.expiresAt - Date.now();
+    entry.remain.textContent = left > 0 ? fmtRemain(left) : '已到期';
+    entry.until.textContent = '解封 · ' + fmtDate(ban.expiresAt);
+  }
+  function render(bans){
+    rows = [];
+    listEl.innerHTML = '';
+    if (!bans.length){
+      stateBox('当前没有公开的封禁记录', '黎明初露，一切都很好。到达解封时间的记录会自动从这里消失。');
+      updateSummary();
+      return;
+    }
+    bans.forEach(function(ban, i){
+      const row = document.createElement('article');
+      row.className = 'ban-row' + (ban.permanent ? ' is-perm' : '');
+      row.setAttribute('data-ban-id', ban.id);
+
+      const idx = document.createElement('div');
+      idx.className = 'ban-idx';
+      idx.textContent = pad(i + 1);
+
+      const main = document.createElement('div');
+      main.className = 'ban-main';
+      const name = document.createElement('div');
+      name.className = 'ban-name';
+      name.appendChild(document.createTextNode(ban.player));
+      name.appendChild(tag(ban.permanent ? '永久' : '限时', ban.permanent ? 'perm' : 'temp'));
+      const reason = document.createElement('div');
+      reason.className = 'ban-reason';
+      reason.textContent = ban.reason;
+      main.appendChild(name);
+      main.appendChild(reason);
+
+      const time = document.createElement('div');
+      time.className = 'ban-time';
+      const remain = document.createElement('div');
+      remain.className = 'ban-remain';
+      const until = document.createElement('div');
+      until.className = 'ban-until';
+      time.appendChild(remain);
+      time.appendChild(until);
+
+      row.appendChild(idx);
+      row.appendChild(main);
+      row.appendChild(time);
+      listEl.appendChild(row);
+
+      const entry = { ban: ban, row: row, remain: remain, until: until };
+      rows.push(entry);
+      paint(entry);
+    });
+    updateSummary();
+  }
+  function tick(){
+    for (let i = rows.length - 1; i >= 0; i--){
+      const entry = rows[i];
+      if (entry.ban.permanent) continue;
+      const left = entry.ban.expiresAt - Date.now();
+      if (left > 0){
+        entry.remain.textContent = fmtRemain(left);
+        continue;
+      }
+      rows.splice(i, 1);
+      const node = entry.row;
+      node.classList.add('is-gone');
+      setTimeout(function(){
+        if (node.parentNode) node.parentNode.removeChild(node);
+        if (!rows.length) stateBox('当前没有公开的封禁记录', '黎明初露，一切都很好。到达解封时间的记录会自动从这里消失。');
+        updateSummary();
+      }, 520);
+      updateSummary();
+    }
+  }
+  async function load(){
+    try {
+      const res = await fetch('/api/bans', { cache: 'no-store' });
+      const data = await res.json().catch(function(){ return null; });
+      if (!res.ok || !data || !data.ok){
+        if (data && data.code === 'KV_UNBOUND'){
+          updatedEl.textContent = '服务未配置';
+          stateBox('封禁名单尚未启用', '管理员完成存储配置后，这里会自动显示生效中的封禁记录。');
+          resetSummary();
+          return;
+        }
+        throw new Error((data && data.error) || 'HTTP ' + res.status);
+      }
+      render(Array.isArray(data.bans) ? data.bans : []);
+      updatedEl.textContent = '更新于 ' + fmtClock(Date.now());
+    } catch (err){
+      updatedEl.textContent = '同步失败';
+      if (!rows.length){
+        stateBox('封禁名单暂时无法同步', '请稍后刷新页面重试。');
+        resetSummary();
+      }
+    }
+  }
+
+  load();
+  setInterval(load, 30000);
+  setInterval(tick, 1000);
+})();
 
 /* ============ CREDIT GUARD ============ */
 (function creditGuard(){

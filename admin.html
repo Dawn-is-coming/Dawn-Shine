@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>封禁名单管理 · Dawn Shine 黎明初露</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;700;900&family=Inter:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+  :root[data-theme="dark"]{
+    --bg:#0e0d12; --bg-elev:#16151c; --bg-glass:rgba(28,25,35,0.55); --bg-glass-strong:rgba(28,25,35,0.78);
+    --text:#ede8df; --text-soft:#a8a097; --text-mute:#6c6660;
+    --line:rgba(255,240,220,0.10); --line-soft:rgba(255,240,220,0.06);
+    --accent:#e8a87c; --accent-soft:#d97757; --accent-glow:rgba(232,168,124,0.35);
+    --good:#9bcf8f; --bad:#d4646a; --shadow:0 30px 80px -20px rgba(0,0,0,0.65);
+  }
+  :root[data-theme="light"]{
+    --bg:#f7f2ec; --bg-elev:#fbf7f1; --bg-glass:rgba(255,250,244,0.55); --bg-glass-strong:rgba(255,250,244,0.82);
+    --text:#1a1714; --text-soft:#5a534c; --text-mute:#948c83;
+    --line:rgba(40,28,18,0.12); --line-soft:rgba(40,28,18,0.06);
+    --accent:#c9612a; --accent-soft:#a14a1f; --accent-glow:rgba(201,97,42,0.22);
+    --good:#5a8a3a; --bad:#c0392b; --shadow:0 30px 80px -25px rgba(120,80,40,0.18);
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none!important}
+  html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased}
+  body{background:var(--bg);color:var(--text);font-family:'Inter','Noto Serif SC',sans-serif;font-size:16px;line-height:1.7;overflow-x:hidden;transition:background 600ms cubic-bezier(.22,1,.36,1),color 600ms cubic-bezier(.22,1,.36,1)}
+  body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 50% at 20% 0%,var(--accent-glow),transparent 60%),radial-gradient(ellipse 60% 40% at 80% 100%,rgba(217,119,87,0.18),transparent 60%);pointer-events:none;z-index:0;opacity:.6;transition:opacity 600ms ease}
+  .serif{font-family:'Noto Serif SC',serif}
+  .mono{font-family:'JetBrains Mono',monospace}
+  .eyebrow{font-family:'Inter',sans-serif;font-size:11px;font-weight:500;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);display:inline-flex;align-items:center;gap:.75rem}
+  .eyebrow::before{content:'';width:24px;height:1px;background:var(--accent);opacity:.6}
+  h1,h2,h3{font-family:'Noto Serif SC',serif;font-weight:700;line-height:1.2;letter-spacing:.02em}
+  .container{max-width:1180px;margin:0 auto;padding:0 2rem;position:relative;z-index:1}
+
+  nav{position:fixed;top:0;left:0;right:0;z-index:100;backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);background:var(--bg-glass);border-bottom:1px solid var(--line-soft)}
+  .nav-inner{max-width:1180px;margin:0 auto;padding:1rem 2rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+  .logo{display:flex;align-items:center;gap:.75rem;text-decoration:none;color:var(--text)}
+  .logo-mark{width:28px;height:28px;position:relative;display:block;flex:0 0 auto}
+  .logo-mark::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--accent),var(--accent-soft));border-radius:50% 50% 50% 0;transform:rotate(-45deg)}
+  .logo-mark::after{content:'';position:absolute;inset:35%;background:var(--bg);border-radius:50%}
+  .logo-text{font-family:'Noto Serif SC',serif;font-weight:700;font-size:18px;letter-spacing:.05em}
+  .logo-text small{display:block;font-family:'Inter',sans-serif;font-size:9px;font-weight:500;letter-spacing:.3em;color:var(--text-mute);margin-top:2px}
+  .nav-right{display:flex;align-items:center;gap:1rem}
+  .nav-back{font-size:12.5px;color:var(--text-soft);text-decoration:none;letter-spacing:.04em;transition:color 300ms ease}
+  .nav-back:hover{color:var(--accent)}
+  .theme-toggle{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--bg-glass);color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 300ms ease}
+  .theme-toggle:hover{border-color:var(--accent);color:var(--accent)}
+  .theme-toggle svg{width:16px;height:16px}
+  [data-theme="dark"] .theme-toggle .sun{display:block}
+  [data-theme="dark"] .theme-toggle .moon{display:none}
+  [data-theme="light"] .theme-toggle .sun{display:none}
+  [data-theme="light"] .theme-toggle .moon{display:block}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;padding:.85rem 1.4rem;border-radius:12px;text-decoration:none;font-size:14px;font-weight:500;letter-spacing:.02em;transition:all 350ms cubic-bezier(.22,1,.36,1);cursor:pointer;border:none;font-family:'Inter',sans-serif}
+  .btn-primary{background:var(--accent);color:#fff;box-shadow:0 12px 30px -8px var(--accent-glow)}
+  .btn-primary:hover{background:var(--accent-soft);transform:translateY(-2px)}
+  .btn-primary:disabled{opacity:.6;cursor:wait;transform:none}
+  .btn-ghost{background:var(--bg-glass);color:var(--text);border:1px solid var(--line)}
+  .btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+  .btn-sm{padding:.55rem 1rem;font-size:12.5px;border-radius:10px}
+
+  .admin{padding:8.5rem 0 4rem;min-height:100vh}
+  .admin-head{max-width:760px;margin-bottom:2.75rem}
+  .admin-head h1{font-size:clamp(2.2rem,5vw,3.4rem);margin:1.25rem 0 1rem;font-weight:900;line-height:1.05}
+  .admin-head h1 .accent{color:var(--accent);font-style:italic;font-weight:400}
+  .admin-head p{color:var(--text-soft);font-size:1rem;line-height:1.85;max-width:36rem}
+
+  .panel{background:var(--bg-glass-strong);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);border:1px solid var(--line);border-radius:20px;padding:1.75rem;position:relative;overflow:hidden;box-shadow:var(--shadow)}
+  .panel::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:.35}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem 1rem;flex-wrap:wrap;margin-bottom:1.5rem}
+  .panel-head h2{font-size:1.15rem;letter-spacing:.04em}
+  .panel-note{font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--text-mute)}
+  .panel-actions{display:flex;gap:.5rem;flex-wrap:wrap}
+
+  .login-panel{max-width:430px;margin:0 auto;padding:2.25rem}
+  .login-panel h2{font-size:1.4rem;margin-bottom:.5rem}
+  .login-panel .hint{color:var(--text-mute);font-size:13px;margin-bottom:1.75rem;line-height:1.7}
+
+  .field{display:flex;flex-direction:column;gap:.45rem;margin-bottom:1rem}
+  .field label{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-mute);font-family:'JetBrains Mono',monospace}
+  .field input,.field select{width:100%;background:var(--bg-elev);border:1px solid var(--line);border-radius:10px;padding:.72rem .85rem;color:var(--text);font-family:'Inter','Noto Serif SC',sans-serif;font-size:14px;outline:none;transition:border-color 250ms ease,box-shadow 250ms ease}
+  .field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+  .field input::placeholder{color:var(--text-mute)}
+  .field select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--text-mute) 50%),linear-gradient(135deg,var(--text-mute) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:2.2rem}
+  .field-row{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
+  .form-msg{min-height:1.25rem;font-size:12.5px;margin-top:.5rem;color:var(--bad);line-height:1.6}
+  .form-msg.ok{color:var(--good)}
+  .form-actions{margin-top:1.25rem}
+
+  .admin-grid{display:grid;grid-template-columns:380px minmax(0,1fr);gap:1.5rem;align-items:start}
+  .form-panel{position:sticky;top:92px}
+
+  .records{display:flex;flex-direction:column;gap:.75rem}
+  .rec{border:1px solid var(--line-soft);border-radius:14px;padding:1.1rem 1.25rem;background:rgba(255,255,255,0.02);transition:border-color 300ms ease,opacity 300ms ease}
+  [data-theme="light"] .rec{background:rgba(0,0,0,0.015)}
+  .rec:hover{border-color:var(--line)}
+  .rec.is-expired{opacity:.62}
+  .rec-top{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
+  .rec-name{display:flex;align-items:center;gap:.6rem;font-family:'Noto Serif SC',serif;font-weight:700;font-size:1.05rem;word-break:break-all}
+  .rec-reason{font-size:.88rem;color:var(--text-soft);line-height:1.65;margin-top:.45rem;word-break:break-word}
+  .rec-meta{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-mute);letter-spacing:.03em;margin-top:.4rem;line-height:1.65;word-break:break-all}
+  .rec-foot{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin-top:.85rem;padding-top:.8rem;border-top:1px solid var(--line-soft)}
+  .rec-remain{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+  .rec-remain.is-perm{color:var(--bad);letter-spacing:.08em}
+  .rec-actions{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+  .rec-link{font-size:11.5px;color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(232,168,124,.4);padding-bottom:1px}
+  .rec-link:hover{color:var(--accent-soft)}
+  .btn-mini{font-family:'Inter',sans-serif;font-size:11.5px;padding:.4rem .75rem;border-radius:8px;cursor:pointer;background:transparent;color:var(--text-soft);border:1px solid var(--line);transition:all 250ms ease}
+  .btn-mini:hover{color:var(--text);border-color:var(--text-mute)}
+  .btn-mini.danger:hover{color:var(--bad);border-color:var(--bad);background:rgba(212,100,106,.08)}
+  .records-empty{padding:2.5rem 1rem;text-align:center;color:var(--text-mute);font-size:.88rem;line-height:1.85}
+
+  .ban-tag{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;padding:.22rem .5rem;border-radius:100px;border:1px solid;line-height:1.2;flex:0 0 auto}
+  .ban-tag.perm{color:var(--bad);border-color:rgba(212,100,106,.35);background:rgba(212,100,106,.1)}
+  .ban-tag.temp{color:var(--accent);border-color:rgba(232,168,124,.32);background:rgba(232,168,124,.08)}
+  .rec-state{font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;padding:.22rem .55rem;border-radius:100px;border:1px solid;white-space:nowrap}
+  .rec-state.active{color:var(--good);border-color:rgba(155,207,143,.3);background:rgba(155,207,143,.08)}
+  .rec-state.perm{color:var(--bad);border-color:rgba(212,100,106,.32);background:rgba(212,100,106,.08)}
+  .rec-state.expired{color:var(--text-mute);border-color:var(--line);background:transparent}
+
+  .setup-note{margin-top:1.5rem;font-family:'JetBrains Mono',monospace;font-size:10.5px;line-height:1.9;color:var(--text-mute);border:1px dashed var(--line);border-radius:12px;padding:.85rem 1rem;letter-spacing:.02em}
+  .setup-note b{color:var(--text-soft);font-weight:500}
+  .setup-note code{color:var(--accent);font-size:10.5px}
+
+  footer.admin-foot{padding:2rem 0;border-top:1px solid var(--line-soft);position:relative;z-index:1;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-mute);letter-spacing:.05em}
+  footer.admin-foot a{color:var(--text-soft);text-decoration:none;border-bottom:1px solid var(--line)}
+  footer.admin-foot a:hover{color:var(--accent);border-color:var(--accent)}
+
+  .toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(20px);background:var(--bg-glass-strong);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--line);color:var(--text);padding:.85rem 1.5rem;border-radius:100px;font-size:13px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity 400ms ease,transform 400ms cubic-bezier(.22,1,.36,1);z-index:200;display:flex;align-items:center;gap:.6rem;max-width:calc(100vw - 2rem);text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast-dot{width:6px;height:6px;border-radius:50%;background:var(--good);flex:0 0 auto}
+
+  @media (max-width:1024px){
+    .admin-grid{grid-template-columns:1fr}
+    .form-panel{position:static}
+  }
+  @media (max-width:640px){
+    .admin{padding:7rem 0 3rem}
+    .container{padding:0 1.25rem}
+    .admin-head{margin-bottom:2rem}
+    .panel{padding:1.35rem;border-radius:16px}
+    .login-panel{padding:1.6rem}
+    .field-row{grid-template-columns:1fr}
+    .nav-back{display:none}
+    .rec{padding:.95rem 1rem}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a href="index.html" class="logo">
+      <span class="logo-mark" aria-hidden="true"></span>
+      <span class="logo-text">Dawn Shine<small>黎明初露 · 后台</small></span>
+    </a>
+    <div class="nav-right">
+      <a href="index.html" class="nav-back">返回首页</a>
+      <button class="theme-toggle" id="themeToggle" aria-label="切换主题">
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<main class="admin">
+  <div class="container">
+    <header class="admin-head">
+      <span class="eyebrow">ADMIN CONSOLE · 管理后台</span>
+      <h1>封禁名单<span class="accent">管理</span></h1>
+      <p>在这里添加的封禁记录会即时同步到前台名单。到达解封时间后，前台会自动移除该记录，无需手动操作。</p>
+    </header>
+
+    <section class="panel login-panel" id="loginPanel">
+      <h2>管理员登录</h2>
+      <p class="hint">请输入管理密码以进入后台。登录状态保留 8 小时。</p>
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label for="password">管理密码</label>
+          <input type="password" id="password" autocomplete="current-password" placeholder="ADMIN_PASSWORD">
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" id="loginBtn" type="submit" style="width:100%">进入后台</button>
+        </div>
+        <div class="form-msg" id="loginMsg"></div>
+      </form>
+    </section>
+
+    <div id="console" hidden>
+      <div class="admin-grid">
+        <section class="panel form-panel">
+          <div class="panel-head">
+            <h2>新增封禁</h2>
+            <span class="panel-note">BAN A PLAYER</span>
+          </div>
+          <form id="banForm" novalidate>
+            <div class="field">
+              <label for="player">玩家名称 *</label>
+              <input id="player" type="text" maxlength="32" placeholder="Minecraft 玩家名" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="reason">封禁原因 *</label>
+              <input id="reason" type="text" maxlength="160" placeholder="如：使用外挂 / 恶意破坏" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="duration">封禁时长</label>
+              <select id="duration">
+                <option value="1">1 小时</option>
+                <option value="24" selected>1 天</option>
+                <option value="72">3 天</option>
+                <option value="168">7 天</option>
+                <option value="720">30 天</option>
+                <option value="custom">自定义解封时间</option>
+                <option value="permanent">永久封禁</option>
+              </select>
+            </div>
+            <div class="field" id="customWrap" hidden>
+              <label for="expiresAt">解封时间</label>
+              <input type="datetime-local" id="expiresAt">
+            </div>
+            <div class="field">
+              <label for="evidence">证据链接（可选）</label>
+              <input id="evidence" type="url" maxlength="300" placeholder="https://..." autocomplete="off">
+            </div>
+            <div class="form-actions">
+              <button class="btn btn-primary" id="submitBtn" type="submit" style="width:100%">加入封禁名单</button>
+            </div>
+            <div class="form-msg" id="formMsg"></div>
+          </form>
+          <div class="setup-note">
+            部署提示：Pages 项目需绑定 KV 命名空间 <code>BANS_KV</code>，并设置环境变量 <code>ADMIN_PASSWORD</code>。
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>封禁记录 <span class="panel-note" id="recordCount" style="letter-spacing:.04em"></span></h2>
+            <div class="panel-actions">
+              <button class="btn btn-ghost btn-sm" id="refreshBtn" type="button">刷新</button>
+              <button class="btn btn-ghost btn-sm" id="cleanBtn" type="button">清理已到期</button>
+              <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">退出登录</button>
+            </div>
+          </div>
+          <div class="records" id="records">
+            <div class="records-empty">正在读取封禁记录…</div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="admin-foot">
+  <div class="container">Dawn Shine · 黎明初露 — 封禁名单管理 · <a href="index.html">返回首页</a></div>
+</footer>
+
+<div class="toast" id="toast"><span class="toast-dot"></span><span id="toastText"></span></div>
+
+<script>
+const root = document.documentElement;
+const themeToggle = document.getElementById('themeToggle');
+const savedTheme = localStorage.getItem('dawnshine-theme');
+if (savedTheme) root.setAttribute('data-theme', savedTheme);
+else if (window.matchMedia('(prefers-color-scheme: light)').matches) root.setAttribute('data-theme', 'light');
+themeToggle.addEventListener('click', function(){
+  const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  root.setAttribute('data-theme', next);
+  localStorage.setItem('dawnshine-theme', next);
+});
+
+const TOKEN_KEY = 'dawnshine-admin-token';
+const loginPanel = document.getElementById('loginPanel');
+const consoleEl = document.getElementById('console');
+const loginForm = document.getElementById('loginForm');
+const loginBtn = document.getElementById('loginBtn');
+const loginMsg = document.getElementById('loginMsg');
+const passwordEl = document.getElementById('password');
+const banForm = document.getElementById('banForm');
+const submitBtn = document.getElementById('submitBtn');
+const playerEl = document.getElementById('player');
+const reasonEl = document.getElementById('reason');
+const durationEl = document.getElementById('duration');
+const customWrap = document.getElementById('customWrap');
+const expiresAtEl = document.getElementById('expiresAt');
+const evidenceEl = document.getElementById('evidence');
+const formMsg = document.getElementById('formMsg');
+const recordsEl = document.getElementById('records');
+const recordCount = document.getElementById('recordCount');
+const refreshBtn = document.getElementById('refreshBtn');
+const cleanBtn = document.getElementById('cleanBtn');
+const logoutBtn = document.getElementById('logoutBtn');
+const toast = document.getElementById('toast');
+const toastText = document.getElementById('toastText');
+
+let records = [];
+let entries = [];
+let tickHandle = null;
+
+function token(){ return sessionStorage.getItem(TOKEN_KEY) || ''; }
+function setToken(value){
+  if (value) sessionStorage.setItem(TOKEN_KEY, value);
+  else sessionStorage.removeItem(TOKEN_KEY);
+}
+function showToast(msg){
+  toastText.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function(){ toast.classList.remove('show'); }, 2600);
+}
+function setMsg(el, text, ok){
+  el.textContent = text || '';
+  el.classList.toggle('ok', !!ok);
+}
+function pad(n){ return n < 10 ? '0' + n : String(n); }
+function fmtDate(ts){
+  const d = new Date(ts);
+  return d.getFullYear() + '.' + pad(d.getMonth() + 1) + '.' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+function fmtRemain(ms){
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const d = Math.floor(total / 86400);
+  const h = Math.floor(total % 86400 / 3600);
+  const m = Math.floor(total % 3600 / 60);
+  const s = total % 60;
+  return (d > 0 ? d + ' 天 ' : '') + pad(h) + ':' + pad(m) + ':' + pad(s);
+}
+function localInput(ts){
+  const d = new Date(ts - new Date(ts).getTimezoneOffset() * 60000);
+  return d.toISOString().slice(0, 16);
+}
+
+async function api(path, options){
+  const opts = options || {};
+  const headers = {};
+  if (token()) headers.Authorization = 'Bearer ' + token();
+  let body;
+  if (opts.body !== undefined){
+    headers['Content-Type'] = 'application/json';
+    body = JSON.stringify(opts.body);
+  }
+  const res = await fetch(path, { method: opts.method || 'GET', headers: headers, body: body, cache: 'no-store' });
+  const data = await res.json().catch(function(){ return null; });
+  if (res.status === 401){
+    setToken('');
+    enterLogin('登录已过期，请重新登录。');
+    const err = new Error('unauthorized');
+    err.code = 'UNAUTHORIZED';
+    throw err;
+  }
+  return { res: res, data: data };
+}
+
+function enterLogin(message){
+  loginPanel.hidden = false;
+  consoleEl.hidden = true;
+  logoutBtn.hidden = true;
+  if (message) setMsg(loginMsg, message);
+  setTimeout(function(){ passwordEl.focus(); }, 60);
+}
+function enterConsole(){
+  loginPanel.hidden = true;
+  consoleEl.hidden = false;
+  logoutBtn.hidden = false;
+  setMsg(loginMsg, '');
+  loadRecords();
+}
+
+loginForm.addEventListener('submit', async function(e){
+  e.preventDefault();
+  const password = passwordEl.value;
+  if (!password){ setMsg(loginMsg, '请输入管理密码'); return; }
+  loginBtn.disabled = true;
+  loginBtn.textContent = '验证中…';
+  setMsg(loginMsg, '');
+  try {
+    const res = await fetch('/api/admin-login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: password }),
+    });
+    const data = await res.json().catch(function(){ return null; });
+    if (!res.ok || !data || !data.ok){
+      setMsg(loginMsg, (data && data.error) || ('登录失败 · HTTP ' + res.status));
+      return;
+    }
+    setToken(data.token);
+    passwordEl.value = '';
+    enterConsole();
+    showToast('登录成功，欢迎回来');
+  } catch (err) {
+    setMsg(loginMsg, '网络异常，请稍后重试');
+  } finally {
+    loginBtn.disabled = false;
+    loginBtn.textContent = '进入后台';
+  }
+});
+
+function syncDuration(){
+  const value = durationEl.value;
+  customWrap.hidden = value !== 'custom';
+  if (value === 'custom'){
+    const min = localInput(Date.now() + 60000);
+    expiresAtEl.min = min;
+    if (!expiresAtEl.value) expiresAtEl.value = localInput(Date.now() + 86400000);
+  }
+}
+durationEl.addEventListener('change', syncDuration);
+syncDuration();
+
+banForm.addEventListener('submit', async function(e){
+  e.preventDefault();
+  const player = playerEl.value.trim();
+  const reason = reasonEl.value.trim();
+  if (!player){ setMsg(formMsg, '请填写玩家名称'); playerEl.focus(); return; }
+  if (!reason){ setMsg(formMsg, '请填写封禁原因'); reasonEl.focus(); return; }
+
+  const payload = { player: player, reason: reason };
+  const duration = durationEl.value;
+  if (duration === 'permanent'){
+    payload.permanent = true;
+  } else if (duration === 'custom'){
+    if (!expiresAtEl.value){ setMsg(formMsg, '请选择解封时间'); return; }
+    const ts = new Date(expiresAtEl.value).getTime();
+    if (!Number.isFinite(ts) || ts <= Date.now()){ setMsg(formMsg, '解封时间必须晚于当前时间'); return; }
+    payload.expiresAt = new Date(ts).toISOString();
+  } else {
+    payload.hours = Number(duration);
+  }
+  const evidence = evidenceEl.value.trim();
+  if (evidence) payload.evidence = evidence;
+
+  submitBtn.disabled = true;
+  submitBtn.textContent = '提交中…';
+  setMsg(formMsg, '');
+  try {
+    const { res, data } = await api('/api/bans', { method: 'POST', body: payload });
+    if (!res.ok || !data || !data.ok){
+      setMsg(formMsg, (data && data.error) || ('添加失败 · HTTP ' + res.status));
+      return;
+    }
+    setMsg(formMsg, data.message || '已加入封禁名单', true);
+    showToast(data.message || '已加入封禁名单');
+    playerEl.value = '';
+    reasonEl.value = '';
+    evidenceEl.value = '';
+    durationEl.value = '24';
+    syncDuration();
+    loadRecords();
+  } catch (err) {
+    if (err.code !== 'UNAUTHORIZED') setMsg(formMsg, '网络异常，请稍后重试');
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = '加入封禁名单';
+  }
+});
+
+function sortBans(list){
+  const now = Date.now();
+  function rank(ban){
+    if (ban.expiresAt && ban.expiresAt <= now) return 2;
+    return ban.expiresAt ? 0 : 1;
+  }
+  return list.sort(function(a, b){
+    const ra = rank(a), rb = rank(b);
+    if (ra !== rb) return ra - rb;
+    if (ra === 0) return a.expiresAt - b.expiresAt;
+    return (b.bannedAt || 0) - (a.bannedAt || 0);
+  });
+}
+
+function updateCount(){
+  const now = Date.now();
+  const active = records.filter(function(ban){ return !ban.expiresAt || ban.expiresAt > now; }).length;
+  recordCount.textContent = '共 ' + records.length + ' 条 · 生效 ' + active + ' 条';
+}
+
+function startTick(){
+  if (tickHandle) return;
+  tickHandle = setInterval(function(){
+    let changed = false;
+    entries.forEach(function(entry){
+      if (!entry.ban.expiresAt || entry.dead) return;
+      const left = entry.ban.expiresAt - Date.now();
+      if (left > 0){
+        entry.remainEl.textContent = '剩余 ' + fmtRemain(left);
+        return;
+      }
+      entry.dead = true;
+      entry.card.classList.add('is-expired');
+      entry.stateEl.className = 'rec-state expired';
+      entry.stateEl.textContent = '已到期';
+      entry.remainEl.classList.remove('is-perm');
+      entry.remainEl.textContent = '已到期 · ' + fmtDate(entry.ban.expiresAt);
+      entry.btn.textContent = '删除记录';
+      changed = true;
+    });
+    if (changed) updateCount();
+  }, 1000);
+}
+
+function renderRecords(){
+  recordsEl.innerHTML = '';
+  entries = [];
+  updateCount();
+
+  const list = sortBans(records.slice());
+  if (!list.length){
+    const empty = document.createElement('div');
+    empty.className = 'records-empty';
+    empty.textContent = '还没有任何封禁记录。左侧添加后，会立即出现在这里和前台名单中。';
+    recordsEl.appendChild(empty);
+    return;
+  }
+
+  const now = Date.now();
+  list.forEach(function(ban){
+    const expired = !!ban.expiresAt && ban.expiresAt <= now;
+    const permanent = !ban.expiresAt;
+
+    const card = document.createElement('article');
+    card.className = 'rec' + (expired ? ' is-expired' : '');
+
+    const top = document.createElement('div');
+    top.className = 'rec-top';
+    const name = document.createElement('div');
+    name.className = 'rec-name';
+    name.appendChild(document.createTextNode(ban.player));
+    const tag = document.createElement('span');
+    tag.className = 'ban-tag ' + (permanent ? 'perm' : 'temp');
+    tag.textContent = permanent ? '永久' : '限时';
+    name.appendChild(tag);
+
+    const state = document.createElement('span');
+    state.className = 'rec-state ' + (expired ? 'expired' : permanent ? 'perm' : 'active');
+    state.textContent = expired ? '已到期' : permanent ? '永久封禁' : '封禁中';
+    top.appendChild(name);
+    top.appendChild(state);
+
+    const reason = document.createElement('div');
+    reason.className = 'rec-reason';
+    reason.textContent = ban.reason;
+
+    const meta = document.createElement('div');
+    meta.className = 'rec-meta';
+    meta.textContent = '封禁于 ' + fmtDate(ban.bannedAt) + ' · 操作人 ' + (ban.operator || '管理组') + (permanent ? ' · 不予解封' : ' · 解封于 ' + fmtDate(ban.expiresAt));
+
+    const foot = document.createElement('div');
+    foot.className = 'rec-foot';
+
+    const remain = document.createElement('div');
+    remain.className = 'rec-remain' + (permanent ? ' is-perm' : '');
+    if (permanent){
+      remain.textContent = '永久封禁';
+    } else if (expired){
+      remain.textContent = '已到期 · ' + fmtDate(ban.expiresAt);
+    } else {
+      remain.textContent = '剩余 ' + fmtRemain(ban.expiresAt - now);
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'rec-actions';
+    if (ban.evidence){
+      const link = document.createElement('a');
+      link.className = 'rec-link';
+      link.href = ban.evidence;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = '查看证据';
+      actions.appendChild(link);
+    }
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-mini danger';
+    btn.textContent = expired ? '删除记录' : permanent ? '解除封禁' : '提前解封';
+    btn.addEventListener('click', function(){ removeBan(ban); });
+    actions.appendChild(btn);
+
+    foot.appendChild(remain);
+    foot.appendChild(actions);
+
+    card.appendChild(top);
+    card.appendChild(reason);
+    card.appendChild(meta);
+    card.appendChild(foot);
+    recordsEl.appendChild(card);
+
+    entries.push({
+      ban: ban,
+      card: card,
+      remainEl: remain,
+      stateEl: state,
+      btn: btn,
+      dead: expired,
+    });
+  });
+  startTick();
+}
+
+async function loadRecords(){
+  try {
+    const { res, data } = await api('/api/bans?scope=all');
+    if (!res.ok || !data || !data.ok){
+      if (data && data.code === 'KV_UNBOUND'){
+        recordsEl.innerHTML = '';
+        const box = document.createElement('div');
+        box.className = 'records-empty';
+        box.textContent = '存储尚未配置：请在 Pages 项目中绑定 KV 命名空间 BANS_KV，然后刷新本页。';
+        recordsEl.appendChild(box);
+        recordCount.textContent = '';
+        return;
+      }
+      throw new Error((data && data.error) || 'HTTP ' + res.status);
+    }
+    records = Array.isArray(data.bans) ? data.bans : [];
+    renderRecords();
+  } catch (err) {
+    if (err.code === 'UNAUTHORIZED') return;
+    recordsEl.innerHTML = '';
+    const box = document.createElement('div');
+    box.className = 'records-empty';
+    box.textContent = '读取封禁记录失败，请点击「刷新」重试。';
+    recordsEl.appendChild(box);
+    recordCount.textContent = '';
+  }
+}
+
+async function removeBan(ban){
+  const expired = !!ban.expiresAt && ban.expiresAt <= Date.now();
+  const question = expired
+    ? '确定删除 ' + ban.player + ' 的到期记录吗？'
+    : '确定解除对 ' + ban.player + ' 的封禁吗？解除后前台名单会立即移除。';
+  if (!window.confirm(question)) return;
+
+  try {
+    const { res, data } = await api('/api/bans?id=' + encodeURIComponent(ban.id), { method: 'DELETE' });
+    if (!res.ok || !data || !data.ok){
+      showToast((data && data.error) || '操作失败，请重试');
+      return;
+    }
+    showToast(data.message || '操作成功');
+    loadRecords();
+  } catch (err) {
+    if (err.code !== 'UNAUTHORIZED') showToast('网络异常，请稍后重试');
+  }
+}
+
+refreshBtn.addEventListener('click', function(){ loadRecords(); });
+cleanBtn.addEventListener('click', async function(){
+  if (!window.confirm('确定清理所有已到期的封禁记录吗？')) return;
+  try {
+    const { res, data } = await api('/api/bans?expired=1', { method: 'DELETE' });
+    if (!res.ok || !data || !data.ok){
+      showToast((data && data.error) || '清理失败');
+      return;
+    }
+    showToast(data.message || '清理完成');
+    loadRecords();
+  } catch (err) {
+    if (err.code !== 'UNAUTHORIZED') showToast('网络异常，请稍后重试');
+  }
+});
+logoutBtn.addEventListener('click', function(){
+  setToken('');
+  records = [];
+  entries = [];
+  recordsEl.innerHTML = '';
+  recordCount.textContent = '';
+  passwordEl.value = '';
+  enterLogin('已退出登录。');
+  showToast('已退出登录');
+});
+
+if (token()){
+  enterConsole();
+} else {
+  enterLogin('');
+}
+
+setInterval(function(){
+  if (token() && !consoleEl.hidden) loadRecords();
+}, 60000);
+</script>
+
+</body>
+</html>
