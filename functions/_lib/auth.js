@@ -1,6 +1,7 @@
 // 后台登录令牌 —— HMAC-SHA256 签名，无状态，无需额外存储
 // 密钥优先取 ADMIN_SESSION_SECRET，否则退回 ADMIN_PASSWORD
-const TOKEN_TTL = 8 * 60 * 60 * 1000; // 8 小时
+// 令牌长期有效（10 年），后台登录一次后无需反复输入密码
+const TOKEN_TTL = 10 * 365 * 24 * 60 * 60 * 1000;
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();

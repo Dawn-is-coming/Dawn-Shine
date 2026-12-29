@@ -180,11 +180,11 @@
 
     <section class="panel login-panel" id="loginPanel">
       <h2>管理员登录</h2>
-      <p class="hint">请输入管理密码以进入后台。登录状态保留 8 小时。</p>
+      <p class="hint">请输入管理密码以进入后台。登录一次后将长期保持登录状态，可在后台内退出。</p>
       <form id="loginForm" novalidate>
         <div class="field">
           <label for="password">管理密码</label>
-          <input type="password" id="password" autocomplete="current-password" placeholder="ADMIN_PASSWORD">
+          <input type="password" id="password" autocomplete="current-password">
         </div>
         <div class="form-actions">
           <button class="btn btn-primary" id="loginBtn" type="submit" style="width:100%">进入后台</button>
@@ -303,10 +303,26 @@ let records = [];
 let entries = [];
 let tickHandle = null;
 
-function token(){ return sessionStorage.getItem(TOKEN_KEY) || ''; }
+// 登录态存 localStorage，关闭浏览器后依然保持；旧版本 sessionStorage 的令牌自动迁移
+function token(){
+  const saved = localStorage.getItem(TOKEN_KEY);
+  if (saved) return saved;
+  const legacy = sessionStorage.getItem(TOKEN_KEY);
+  if (legacy){
+    localStorage.setItem(TOKEN_KEY, legacy);
+    sessionStorage.removeItem(TOKEN_KEY);
+    return legacy;
+  }
+  return '';
+}
 function setToken(value){
-  if (value) sessionStorage.setItem(TOKEN_KEY, value);
-  else sessionStorage.removeItem(TOKEN_KEY);
+  if (value){
+    localStorage.setItem(TOKEN_KEY, value);
+    sessionStorage.removeItem(TOKEN_KEY);
+  } else {
+    localStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(TOKEN_KEY);
+  }
 }
 function showToast(msg){
   toastText.textContent = msg;
