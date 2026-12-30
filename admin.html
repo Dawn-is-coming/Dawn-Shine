@@ -121,9 +121,20 @@
   .rec-state.perm{color:var(--bad);border-color:rgba(212,100,106,.32);background:rgba(212,100,106,.08)}
   .rec-state.expired{color:var(--text-mute);border-color:var(--line);background:transparent}
 
-  .setup-note{margin-top:1.5rem;font-family:'JetBrains Mono',monospace;font-size:10.5px;line-height:1.9;color:var(--text-mute);border:1px dashed var(--line);border-radius:12px;padding:.85rem 1rem;letter-spacing:.02em}
-  .setup-note b{color:var(--text-soft);font-weight:500}
-  .setup-note code{color:var(--accent);font-size:10.5px}
+  .sync-box{margin-top:1.5rem;border:1px solid var(--line);border-radius:12px;padding:.9rem 1rem;background:rgba(255,255,255,0.015)}
+  [data-theme="light"] .sync-box{background:rgba(0,0,0,0.015)}
+  .sync-box summary{cursor:pointer;font-size:13px;color:var(--text-soft);letter-spacing:.02em;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+  .sync-box summary::-webkit-details-marker{display:none}
+  .sync-box summary::after{content:'+';font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--accent)}
+  .sync-box[open] summary::after{content:'−'}
+  .sync-box summary:hover{color:var(--text)}
+  .sync-hint{font-size:11.5px;color:var(--text-mute);line-height:1.75;margin:.75rem 0 .6rem}
+  .sync-hint code{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--accent)}
+  .sync-box textarea{width:100%;background:var(--bg-elev);border:1px solid var(--line);border-radius:10px;padding:.7rem .85rem;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:11.5px;line-height:1.6;outline:none;resize:vertical;transition:border-color 250ms ease,box-shadow 250ms ease}
+  .sync-box textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+  .sync-box textarea::placeholder{color:var(--text-mute)}
+  .sync-box .form-actions{margin-top:.6rem}
+  .ban-tag.sync{color:var(--text-mute);border-color:var(--line);background:transparent}
 
   footer.admin-foot{padding:2rem 0;border-top:1px solid var(--line-soft);position:relative;z-index:1;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-mute);letter-spacing:.05em}
   footer.admin-foot a{color:var(--text-soft);text-decoration:none;border-bottom:1px solid var(--line)}
@@ -234,9 +245,15 @@
             </div>
             <div class="form-msg" id="formMsg"></div>
           </form>
-          <div class="setup-note">
-    
-          </div>
+          <details class="sync-box">
+            <summary>从服务器同步封禁名单</summary>
+            <p class="sync-hint">打开服务器目录里的 <code>banned-players.json</code>，把内容整段粘贴到下面，网站会自动对账：新封禁的加入名单，已解封的移出名单。后台手动添加的记录不受影响。</p>
+            <textarea id="syncInput" rows="5" spellcheck="false" placeholder="在此粘贴 banned-players.json 的内容"></textarea>
+            <div class="form-actions">
+              <button class="btn btn-ghost btn-sm" id="syncBtn" type="button">导入并同步</button>
+            </div>
+            <div class="form-msg" id="syncMsg"></div>
+          </details>
         </section>
 
         <section class="panel">
@@ -296,6 +313,9 @@ const recordCount = document.getElementById('recordCount');
 const refreshBtn = document.getElementById('refreshBtn');
 const cleanBtn = document.getElementById('cleanBtn');
 const logoutBtn = document.getElementById('logoutBtn');
+const syncInput = document.getElementById('syncInput');
+const syncBtn = document.getElementById('syncBtn');
+const syncMsg = document.getElementById('syncMsg');
 const toast = document.getElementById('toast');
 const toastText = document.getElementById('toastText');
 
@@ -477,6 +497,41 @@ banForm.addEventListener('submit', async function(e){
   }
 });
 
+syncBtn.addEventListener('click', async function(){
+  const text = (syncInput.value || '').trim();
+  if (!text){ setMsg(syncMsg, '请先粘贴 banned-players.json 的内容'); return; }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch (err) {
+    setMsg(syncMsg, '内容不是合法 JSON，请确认已复制完整文件');
+    return;
+  }
+  const list = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.bans) ? parsed.bans : null);
+  if (!list){ setMsg(syncMsg, '格式不对：应为封禁记录数组'); return; }
+
+  syncBtn.disabled = true;
+  syncBtn.textContent = '同步中…';
+  setMsg(syncMsg, '');
+  try {
+    const { res, data } = await api('/api/bans-sync', { method: 'POST', body: { bans: list } });
+    if (!res.ok || !data || !data.ok){
+      setMsg(syncMsg, (data && data.error) || ('同步失败 · HTTP ' + res.status));
+      return;
+    }
+    setMsg(syncMsg, data.message || '同步完成', true);
+    showToast(data.message || '同步完成');
+    syncInput.value = '';
+    loadRecords();
+  } catch (err) {
+    if (err.code !== 'UNAUTHORIZED') setMsg(syncMsg, '网络异常，请稍后重试');
+  } finally {
+    syncBtn.disabled = false;
+    syncBtn.textContent = '导入并同步';
+  }
+});
+
 function sortBans(list){
   const now = Date.now();
   function rank(ban){
@@ -552,6 +607,12 @@ function renderRecords(){
     tag.className = 'ban-tag ' + (permanent ? 'perm' : 'temp');
     tag.textContent = permanent ? '永久' : '限时';
     name.appendChild(tag);
+    if (ban.source === 'server'){
+      const syncTag = document.createElement('span');
+      syncTag.className = 'ban-tag sync';
+      syncTag.textContent = '同步';
+      name.appendChild(syncTag);
+    }
 
     const state = document.createElement('span');
     state.className = 'rec-state ' + (expired ? 'expired' : permanent ? 'perm' : 'active');
@@ -565,7 +626,10 @@ function renderRecords(){
 
     const meta = document.createElement('div');
     meta.className = 'rec-meta';
-    meta.textContent = '封禁于 ' + fmtDate(ban.bannedAt) + ' · 操作人 ' + (ban.operator || '管理组') + (permanent ? ' · 不予解封' : ' · 解封于 ' + fmtDate(ban.expiresAt));
+    meta.textContent = '封禁于 ' + fmtDate(ban.bannedAt)
+      + ' · 来源 ' + (ban.source === 'server' ? '服务器同步' : '后台手动')
+      + (ban.source !== 'server' && ban.operator ? ' · 操作人 ' + ban.operator : '')
+      + (permanent ? ' · 不予解封' : ' · 解封于 ' + fmtDate(ban.expiresAt));
 
     const foot = document.createElement('div');
     foot.className = 'rec-foot';
@@ -649,9 +713,14 @@ async function loadRecords(){
 
 async function removeBan(ban){
   const expired = !!ban.expiresAt && ban.expiresAt <= Date.now();
-  const question = expired
-    ? '确定删除 ' + ban.player + ' 的到期记录吗？'
-    : '确定解除对 ' + ban.player + ' 的封禁吗？解除后前台名单会立即移除。';
+  let question;
+  if (expired){
+    question = '确定删除 ' + ban.player + ' 的到期记录吗？';
+  } else if (ban.source === 'server'){
+    question = '该记录来自服务器同步。若服务器内仍在封禁，下次同步会重新出现，建议先在服务器内解封。确定仅从网站名单移除吗？';
+  } else {
+    question = '确定解除对 ' + ban.player + ' 的封禁吗？解除后前台名单会立即移除。';
+  }
   if (!window.confirm(question)) return;
 
   try {
