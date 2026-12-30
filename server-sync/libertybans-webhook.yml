@@ -1,0 +1,14 @@
+# LibertyBans 封禁自动同步配置
+# 放置位置：plugins/LibertyBans/addons/webhook.yml
+# key 换成你在 Cloudflare 设置的 BAN_HOOK_SECRET；若没设置，则填后台登录密码
+# 修改后执行 /libertybans reload 或重启服务器
+
+webhook-url: 'https://dawnshine.pages.dev/api/bans-hook?key=请替换成密钥'
+
+on-punish:
+  enable: true
+  json-payload: 'action=punish|player=%VICTIM%|uuid=%VICTIM_ID%|reason=%REASON%|type=%TYPE%|start=%START_DATE%|end=%END_DATE%|operator=%OPERATOR%'
+
+on-pardon:
+  enable: true
+  json-payload: 'action=pardon|player=%VICTIM%|uuid=%VICTIM_ID%|type=%TYPE%|operator=%UNOPERATOR%'

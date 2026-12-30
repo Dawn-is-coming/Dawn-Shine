@@ -106,6 +106,7 @@ async function handleCreate(request, env) {
     expiresAt,
     evidence: evidence || null,
     operator: clip(body.operator, 32) || '管理组',
+    source: 'manual',
   };
 
   list.push(ban);

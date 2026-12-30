@@ -532,6 +532,15 @@ syncBtn.addEventListener('click', async function(){
   }
 });
 
+function isAutoBan(ban){
+  return ban.source === 'server' || ban.source === 'libertybans';
+}
+function sourceLabel(ban){
+  if (ban.source === 'libertybans') return 'LibertyBans 同步';
+  if (ban.source === 'server') return '服务器同步';
+  return '后台手动';
+}
+
 function sortBans(list){
   const now = Date.now();
   function rank(ban){
@@ -607,7 +616,7 @@ function renderRecords(){
     tag.className = 'ban-tag ' + (permanent ? 'perm' : 'temp');
     tag.textContent = permanent ? '永久' : '限时';
     name.appendChild(tag);
-    if (ban.source === 'server'){
+    if (isAutoBan(ban)){
       const syncTag = document.createElement('span');
       syncTag.className = 'ban-tag sync';
       syncTag.textContent = '同步';
@@ -627,7 +636,7 @@ function renderRecords(){
     const meta = document.createElement('div');
     meta.className = 'rec-meta';
     meta.textContent = '封禁于 ' + fmtDate(ban.bannedAt)
-      + ' · 来源 ' + (ban.source === 'server' ? '服务器同步' : '后台手动')
+      + ' · 来源 ' + sourceLabel(ban)
       + (ban.source !== 'server' && ban.operator ? ' · 操作人 ' + ban.operator : '')
       + (permanent ? ' · 不予解封' : ' · 解封于 ' + fmtDate(ban.expiresAt));
 
@@ -716,6 +725,8 @@ async function removeBan(ban){
   let question;
   if (expired){
     question = '确定删除 ' + ban.player + ' 的到期记录吗？';
+  } else if (ban.source === 'libertybans'){
+    question = '该记录由 LibertyBans 自动同步。仅从网站删除不会解除服务器封禁，建议在服务器内 /unban。确定只删除网站记录吗？';
   } else if (ban.source === 'server'){
     question = '该记录来自服务器同步。若服务器内仍在封禁，下次同步会重新出现，建议先在服务器内解封。确定仅从网站名单移除吗？';
   } else {

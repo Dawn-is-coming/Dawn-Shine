@@ -50,7 +50,7 @@ export function publicView(ban) {
     bannedAt: ban.bannedAt,
     expiresAt: typeof ban.expiresAt === 'number' ? ban.expiresAt : null,
     permanent: typeof ban.expiresAt !== 'number',
-    source: ban.source === 'server' ? 'server' : 'manual',
+    source: ban.source === 'server' || ban.source === 'libertybans' ? ban.source : 'manual',
   };
 }
 
