@@ -1,8 +1,10 @@
-# LibertyBans 封禁自动同步配置
+# LibertyBans 1.1.4 封禁自动同步配置
 # 放置位置：plugins/LibertyBans/addons/webhook.yml
-# 如果没有这个文件，就手动新建（文件夹不存在也一起新建）
-# key 换成你在 Cloudflare 设置的 BAN_HOOK_SECRET；若没设置，则填后台登录密码
-# 修改后执行 /libertybans restart（或重启服务器）
+# 文件/文件夹不存在就手动新建；key 换成 Cloudflare 的 BAN_HOOK_SECRET（没设就填后台密码）
+# 改完执行 /libertybans restart 或重启服务器
+#
+# 注意：1.1.4 只支持 %VICTIM% %REASON% %TYPE% %DURATION% %OPERATOR% %SCOPE% %TARGET%
+# 不支持 %START_DATE% %END_DATE% %VICTIM_ID%，解封时间由接口按 %DURATION% 推算
 
 enable: true
 
@@ -10,8 +12,8 @@ webhook-url: 'https://dawnshine.pages.dev/api/bans-hook?key=请替换成密钥'
 
 on-punish:
   enable: true
-  json-payload: 'action=punish|player=%VICTIM%|uuid=%VICTIM_ID%|reason=%REASON%|type=%TYPE%|start=%START_DATE%|end=%END_DATE%|operator=%OPERATOR%'
+  json-payload: 'action=punish|player=%VICTIM%|reason=%REASON%|type=%TYPE%|duration=%DURATION%|operator=%OPERATOR%'
 
 on-pardon:
   enable: true
-  json-payload: 'action=pardon|player=%VICTIM%|uuid=%VICTIM_ID%|type=%TYPE%|operator=%UNOPERATOR%'
+  json-payload: 'action=pardon|player=%VICTIM%|type=%TYPE%'
