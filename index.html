@@ -1532,7 +1532,7 @@ let monTimer = setInterval(fetchMonitor, 60000);
     rows = [];
     listEl.innerHTML = '';
     if (!bans.length){
-      stateBox('当前没有公开的封禁记录', '黎明初露，一切都很好。到达解封时间的记录会自动从这里消失。');
+      stateBox('当前没有公开的封禁记录', '黎明初露，一切都很好。');
       updateSummary();
       return;
     }
@@ -1591,7 +1591,7 @@ let monTimer = setInterval(fetchMonitor, 60000);
       node.classList.add('is-gone');
       setTimeout(function(){
         if (node.parentNode) node.parentNode.removeChild(node);
-        if (!rows.length) stateBox('当前没有公开的封禁记录', '黎明初露，一切都很好。到达解封时间的记录会自动从这里消失。');
+        if (!rows.length) stateBox('当前没有公开的封禁记录', '黎明初露，一切都很好。');
         updateSummary();
       }, 520);
       updateSummary();
@@ -1604,7 +1604,7 @@ let monTimer = setInterval(fetchMonitor, 60000);
       if (!res.ok || !data || !data.ok){
         if (data && data.code === 'KV_UNBOUND'){
           updatedEl.textContent = '服务未配置';
-          stateBox('封禁名单尚未启用', '管理员完成存储配置后，这里会自动显示生效中的封禁记录。');
+          stateBox('封禁名单尚未启用');
           resetSummary();
           return;
         }
