@@ -186,12 +186,12 @@
     <header class="admin-head">
       <span class="eyebrow">ADMIN CONSOLE · 管理后台</span>
       <h1>封禁名单<span class="accent">管理</span></h1>
-      <p>在这里添加的封禁记录会即时同步到前台名单。</p>
+      <p>在此处编辑</p>
     </header>
 
     <section class="panel login-panel" id="loginPanel">
       <h2>管理员登录</h2>
-      <p class="hint">请输入管理密码以进入后台。登录一次后将长期保持登录状态，可在后台内退出。</p>
+      <p class="hint">请输入管理密码以进入后台。</p>
       <form id="loginForm" novalidate>
         <div class="field">
           <label for="password">管理密码</label>
@@ -247,8 +247,8 @@
           </form>
           <details class="sync-box">
             <summary>从服务器同步封禁名单</summary>
-            <p class="sync-hint">打开服务器目录里的 <code>banned-players.json</code>，把内容整段粘贴到下面，网站会自动对账：新封禁的加入名单，已解封的移出名单。后台手动添加的记录不受影响。</p>
-            <textarea id="syncInput" rows="5" spellcheck="false" placeholder="在此粘贴 banned-players.json 的内容"></textarea>
+            <p class="sync-hint">打开服务器目录里的 <code>banned-players.json</code> </p>
+            <textarea id="syncInput" rows="5" spellcheck="false" placeholder="在此粘贴内容"></textarea>
             <div class="form-actions">
               <button class="btn btn-ghost btn-sm" id="syncBtn" type="button">导入并同步</button>
             </div>
@@ -532,6 +532,15 @@ syncBtn.addEventListener('click', async function(){
   }
 });
 
+function isAutoBan(ban){
+  return ban.source === 'server' || ban.source === 'libertybans';
+}
+function sourceLabel(ban){
+  if (ban.source === 'libertybans') return 'LibertyBans 同步';
+  if (ban.source === 'server') return '服务器同步';
+  return '后台手动';
+}
+
 function sortBans(list){
   const now = Date.now();
   function rank(ban){
@@ -607,7 +616,7 @@ function renderRecords(){
     tag.className = 'ban-tag ' + (permanent ? 'perm' : 'temp');
     tag.textContent = permanent ? '永久' : '限时';
     name.appendChild(tag);
-    if (ban.source === 'server'){
+    if (isAutoBan(ban)){
       const syncTag = document.createElement('span');
       syncTag.className = 'ban-tag sync';
       syncTag.textContent = '同步';
@@ -627,7 +636,7 @@ function renderRecords(){
     const meta = document.createElement('div');
     meta.className = 'rec-meta';
     meta.textContent = '封禁于 ' + fmtDate(ban.bannedAt)
-      + ' · 来源 ' + (ban.source === 'server' ? '服务器同步' : '后台手动')
+      + ' · 来源 ' + sourceLabel(ban)
       + (ban.source !== 'server' && ban.operator ? ' · 操作人 ' + ban.operator : '')
       + (permanent ? ' · 不予解封' : ' · 解封于 ' + fmtDate(ban.expiresAt));
 
@@ -716,6 +725,8 @@ async function removeBan(ban){
   let question;
   if (expired){
     question = '确定删除 ' + ban.player + ' 的到期记录吗？';
+  } else if (ban.source === 'libertybans'){
+    question = '该记录由 LibertyBans 自动同步。仅从网站删除不会解除服务器封禁，建议在服务器内 /unban。确定只删除网站记录吗？';
   } else if (ban.source === 'server'){
     question = '该记录来自服务器同步。若服务器内仍在封禁，下次同步会重新出现，建议先在服务器内解封。确定仅从网站名单移除吗？';
   } else {
