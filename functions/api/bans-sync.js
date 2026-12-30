@@ -2,18 +2,28 @@
 // POST { bans: [{ uuid, name, reason, created, expires }] }
 //   - expires 为 "forever" / null 表示永久，其余为 "2026-12-30 12:00:00 +0800" 形式
 //   - 只对账 source=server 的记录：新增 / 更新 / 删除，后台手动封禁的记录完全不动
-// 鉴权：请求头 X-Sync-Secret 与 BAN_SYNC_SECRET（未配置时回退 ADMIN_PASSWORD）一致，
+// 鉴权：请求头 X-Sync-Secret 与 BAN_SYNC_SECRET（未配置时依次回退 BAN_HOOK_SECRET、ADMIN_PASSWORD）一致，
 //       或携带后台登录令牌（方便在管理页粘贴导入）
+// GET ?key=xxx 用于自检密钥是否正确
 import { json, kvMissing, readBans, writeBans, clip } from '../_lib/bans-store.js';
 import { isAuthorized } from '../_lib/auth.js';
 
 const MAX_SYNC = 1000;
 
 export async function onRequest({ request, env }) {
-  if (request.method.toUpperCase() !== 'POST') {
+  if (!env.BANS_KV) return kvMissing();
+
+  const method = request.method.toUpperCase();
+  if (method === 'GET') {
+    const key = new URL(request.url).searchParams.get('key') || '';
+    if (!key) return json({ ok: false, error: '不支持的请求方法' }, 405);
+    return checkSyncSecret(env, request)
+      ? json({ ok: true, message: '同步密钥正确' })
+      : json({ ok: false, code: 'UNAUTHORIZED', error: '同步密钥错误' }, 401);
+  }
+  if (method !== 'POST') {
     return json({ ok: false, error: '不支持的请求方法' }, 405);
   }
-  if (!env.BANS_KV) return kvMissing();
 
   const authorized = (await isAuthorized(env, request)) || (await checkSyncSecret(env, request));
   if (!authorized) {
@@ -30,12 +40,17 @@ export async function onRequest({ request, env }) {
   return applySync(env, incoming);
 }
 
-async function checkSyncSecret(env, request) {
-  const secret = env.BAN_SYNC_SECRET || env.ADMIN_PASSWORD || '';
+function syncSecret(env) {
+  return env.BAN_SYNC_SECRET || env.BAN_HOOK_SECRET || env.ADMIN_PASSWORD || '';
+}
+
+function checkSyncSecret(env, request) {
+  const secret = syncSecret(env);
   if (!secret) return false;
   const header = request.headers.get('X-Sync-Secret') || '';
   const bearer = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-  return safeEqual(header, secret) || safeEqual(bearer, secret);
+  const query = new URL(request.url).searchParams.get('key') || '';
+  return safeEqual(header, secret) || safeEqual(bearer, secret) || safeEqual(query, secret);
 }
 
 function safeEqual(a, b) {
