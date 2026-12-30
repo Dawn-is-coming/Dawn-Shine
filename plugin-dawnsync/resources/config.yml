@@ -1,0 +1,20 @@
+# DawnSync 配置
+# 改完重启服务器生效
+
+# 是否启用同步
+enabled: true
+
+# 网站同步接口（不要改，除非换了域名）
+api-url: 'https://dawnshine.pages.dev/api/bans-sync'
+
+# 同步密钥：填 Cloudflare 的 BAN_SYNC_SECRET；没设置就用后台登录密码
+secret: '在这里填写密钥'
+
+# 每隔多少秒同步一次（最小 15 秒）
+interval-seconds: 60
+
+# 是否每次同步都输出日志（排查问题时改 true）
+debug: false
+
+# LibertyBans 数据库目录，留空自动使用 plugins/LibertyBans/internal/hypersql
+db-folder: ''

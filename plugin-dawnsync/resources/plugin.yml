@@ -1,0 +1,6 @@
+name: DawnSync
+version: 1.0.0
+main: com.dawnshine.dawnsync.DawnSyncPlugin
+api-version: '1.21'
+author: Dawn Shine
+description: 读取 LibertyBans 数据库副本，把封禁名单同步到 Dawn Shine 网站
