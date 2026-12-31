@@ -186,7 +186,7 @@
     <header class="admin-head">
       <span class="eyebrow">ADMIN CONSOLE · 管理后台</span>
       <h1>封禁名单<span class="accent">管理</span></h1>
-      <p>在此处编辑</p>
+      <p>管理前台封禁名单</p>
     </header>
 
     <section class="panel login-panel" id="loginPanel">
@@ -499,7 +499,7 @@ banForm.addEventListener('submit', async function(e){
 
 syncBtn.addEventListener('click', async function(){
   const text = (syncInput.value || '').trim();
-  if (!text){ setMsg(syncMsg, '请先粘贴 banned-players.json 的内容'); return; }
+  if (!text){ setMsg(syncMsg, '请先粘贴内容'); return; }
 
   let parsed;
   try {
@@ -594,7 +594,7 @@ function renderRecords(){
   if (!list.length){
     const empty = document.createElement('div');
     empty.className = 'records-empty';
-    empty.textContent = '还没有任何封禁记录。左侧添加后，会立即出现在这里和前台名单中。';
+    empty.textContent = '还没有任何封禁记录';
     recordsEl.appendChild(empty);
     return;
   }
@@ -700,7 +700,7 @@ async function loadRecords(){
         recordsEl.innerHTML = '';
         const box = document.createElement('div');
         box.className = 'records-empty';
-        box.textContent = '存储尚未配置：请在 Pages 项目中绑定 KV 命名空间 BANS_KV，然后刷新本页。';
+        box.textContent = '存储尚未配置';
         recordsEl.appendChild(box);
         recordCount.textContent = '';
         return;
@@ -726,11 +726,11 @@ async function removeBan(ban){
   if (expired){
     question = '确定删除 ' + ban.player + ' 的到期记录吗？';
   } else if (ban.source === 'libertybans'){
-    question = '该记录由 LibertyBans 自动同步。仅从网站删除不会解除服务器封禁，建议在服务器内 /unban。确定只删除网站记录吗？';
+    question = '该记录由DawnSync自动同步。';
   } else if (ban.source === 'server'){
-    question = '该记录来自服务器同步。若服务器内仍在封禁，下次同步会重新出现，建议先在服务器内解封。确定仅从网站名单移除吗？';
+    question = '该记录来自服务器同步。';
   } else {
-    question = '确定解除对 ' + ban.player + ' 的封禁吗？解除后前台名单会立即移除。';
+    question = '确定解除对 ' + ban.player + ' 的封禁吗？';
   }
   if (!window.confirm(question)) return;
 
