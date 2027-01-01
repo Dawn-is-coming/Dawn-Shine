@@ -1,12 +1,14 @@
 /**
  * POST /api/presence  —— Paper 插件 DawnPresence 推送在线名单
- * GET  /api/presence?date=YYYY-MM-DD —— 页面读取某一天的快照
+ * GET  /api/presence?date=YYYY-MM-DD —— 读取某一天的快照
+ * GET  /api/presence?days=7          —— 一次读取最近 N 天（1~7），减少请求数
  *
  * 存储：KV 绑定变量名 PRESENCE，一天一个 key，值为按时间升序的槽位数组。
  *      一天 288 格（每 5 分钟一格），同一格覆盖写，只留最后一次。
  *
  * 请求体：{"t":1767259200,"online":2,"max":100,"names":["Alice","Bob"]}
  * 返回：  {"ok":true,"date":"2027-01-01","count":12}
+ *        {"ok":true,"days":[{"date":"2027-01-02","slots":[...]}, ...]}
  *        KV 未绑定时 {"ok":false,"reason":"no-kv"}
  */
 
@@ -16,6 +18,7 @@ const KEEP_TTL = 60 * 60 * 24 * 8;     // 存 8 天，覆盖「最近 7 天」�
 const BEIJING_OFFSET = 8 * 60 * 60 * 1000;
 const MAX_NAMES = 200;
 const MAX_NAME_LEN = 32;
+const RANGE_MAX = 7;
 
 export async function onRequest(context) {
   const { request, env } = context;
@@ -36,7 +39,7 @@ export async function onRequest(context) {
     if (method === 'GET') return await handleGet(request, env);
     return json({ ok: false, reason: 'method-not-allowed' }, 405);
   } catch (err) {
-    return json({ ok: false, reason: 'error', message: String(err && err.message || err) }, 500);
+    return json({ ok: false, reason: 'error', message: String((err && err.message) || err) }, 500);
   }
 }
 
@@ -81,7 +84,7 @@ async function handlePost(request, env) {
   kept.sort((a, b) => toInt(a.t, 0) - toInt(b.t, 0));
   const trimmed = kept.slice(-SLOTS_PER_DAY);
 
-  await env.PRESENCE.put(key, JSON.stringify(trimmed), { expirationTtl: KEEP_TTL });
+  await putSlots(env, key, JSON.stringify(trimmed));
 
   return json({ ok: true, date, count: trimmed.length });
 }
@@ -90,6 +93,20 @@ async function handlePost(request, env) {
 
 async function handleGet(request, env) {
   const url = new URL(request.url);
+  const range = toInt(url.searchParams.get('days'), 0);
+
+  // 批量模式：一次返回 N 天，页面只需 1 个请求
+  if (range > 0) {
+    const today = beijingDay(Date.now());
+    const dates = [];
+    for (let i = 0; i < Math.min(range, RANGE_MAX); i++) dates.push(shiftDay(today, -i));
+    const days = await Promise.all(dates.map(async (date) => ({
+      date,
+      slots: await readSlots(env, 'presence:' + date)
+    })));
+    return json({ ok: true, today, days });
+  }
+
   const raw = url.searchParams.get('date') || '';
   const date = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : beijingDay(Date.now());
   const slots = await readSlots(env, 'presence:' + date);
@@ -109,10 +126,27 @@ async function readSlots(env, key) {
   }
 }
 
+// KV 同键写入有频率限制，偶发失败时重试一次再放弃
+async function putSlots(env, key, value) {
+  try {
+    await env.PRESENCE.put(key, value, { expirationTtl: KEEP_TTL });
+  } catch (e) {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    await env.PRESENCE.put(key, value, { expirationTtl: KEEP_TTL });
+  }
+}
+
 function beijingDay(ms) {
   const d = new Date(ms + BEIJING_OFFSET);
   const p = (n) => (n < 10 ? '0' + n : String(n));
   return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate());
+}
+
+// 'YYYY-MM-DD' 平移 delta 天（按北京时间）
+function shiftDay(date, delta) {
+  const p = String(date).split('-');
+  const ms = Date.UTC(toInt(p[0], 1970), toInt(p[1], 1) - 1, toInt(p[2], 1)) + delta * 86400000;
+  return beijingDay(ms - BEIJING_OFFSET);
 }
 
 function toInt(value, fallback) {
