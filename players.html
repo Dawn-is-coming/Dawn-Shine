@@ -293,7 +293,7 @@
         <p class="footer-tag">纯原版 Minecraft 生存服务器。<br>在这里，第一缕光永远留给愿意等待的人。</p>
       </div>
       <div class="footer-meta">
-        <div>SERVER · pmt.rainplay.cn:46487</div>
+        <div>SERVER · pm.rainplay.cn:46487</div>
         <div>SITE · dawnshine.pages.dev</div>
         <div>BACK · <a href="index.html">返回首页</a></div>
       </div>
@@ -339,17 +339,19 @@
 
   /* ================= 配置 =================
      数据来源：Paper 插件 DawnPresence → POST /api/presence → Cloudflare KV
-     页面只读 GET /api/presence?date=YYYY-MM-DD，不再自己写数据。 */
+     页面只读 GET /api/presence?days=N（一次拿 7 天），不再自己写数据。 */
   var API = '/api/presence';
   var TZ_MS = 8 * 3600 * 1000;        // 站点按北京时间（UTC+8）分天归档
   var POLL_MS = 30000;                // 页面轮询间隔
+  var REQ_TIMEOUT = 8000;             // 单次请求超时
+  var RETRY_MS = 1200;                // 失败后重试间隔
   var STALE_MS = 12 * 60 * 1000;      // 心跳 10 分钟，超过 12 分钟视为可能中断
   var KEEP_DAYS = 7;
   var SLOT_MIN = 5;                   // 服务端每个格子 5 分钟
 
   // 插件接口不可用时的兜底查询（只能给人数，给不出完整名单）
-  var SERVER = 'pmt.rainplay.cn:46487';
-  var SRV_HOST = 'pmt.rainplay.cn';
+  var SERVER = 'pm.rainplay.cn:46487';
+  var SRV_HOST = 'pm.rainplay.cn';
   var SRV_PORT = '46487';
 
   /* ================= 时间工具（统一北京时间） ================= */
@@ -404,6 +406,9 @@
   var activeDay = 'recent';
   var renderedKey = null;
   var lastSync = 0;
+  var shownT = 0;             // 当前展示的快照时间，用来挡掉 KV 回退的旧值
+  var pollBusy = false;       // 防止轮询请求堆叠
+  var builtFor = null;        // 页签是按哪一天建的（跨零点要重建）
 
   /* ================= DOM 小工具 ================= */
   function stateBox(title, note, icon, host){
@@ -418,6 +423,39 @@
     return box;
   }
 
+  /* 头像走皮肤的头部贴图（和游戏里一致），多源兜底：
+     国内直连 mc-heads 经常超时，所以先探测哪个源最快，再全部走它。 */
+  var AVATAR_SOURCES = [
+    function(n){ return 'https://mc-heads.net/avatar/' + n + '/64'; },
+    function(n){ return 'https://minotar.net/helm/' + n + '/64.png'; },
+    function(n){ return 'https://api.mineatar.io/face/' + n + '?scale=4'; }
+  ];
+  var avatarOrder = AVATAR_SOURCES;
+
+  function probeAvatars(){
+    var best = null;
+    AVATAR_SOURCES.forEach(function(src, i){
+      if (best !== null) return;
+      var probe = new Image();
+      var done = false;
+      var timer = setTimeout(function(){ if (!done){ done = true; probe.src = ''; } }, 2500);
+      probe.onload = function(){
+        if (done) return;
+        done = true; clearTimeout(timer);
+        if (best === null){
+          best = i;
+          avatarOrder = [AVATAR_SOURCES[i]].concat(AVATAR_SOURCES.filter(function(_, j){ return j !== i; }));
+        }
+      };
+      probe.onerror = function(){
+        if (done) return;
+        done = true; clearTimeout(timer);
+        if (best === null) avatarOrder = AVATAR_SOURCES.slice(1).concat([AVATAR_SOURCES[0]]);
+      };
+      probe.src = src('Notch');
+    });
+  }
+
   function faceNode(name, small){
     var clean = (name || '').replace(/[^A-Za-z0-9_]/g, '');
     var box = document.createElement('div');
@@ -426,15 +464,22 @@
     fb.className = 'fb';
     fb.textContent = (name || '?').charAt(0).toUpperCase();
     box.appendChild(fb);
-    if (clean){
-      var img = document.createElement('img');
-      img.alt = '';
-      img.loading = 'lazy';
-      img.src = 'https://mc-heads.net/avatar/' + encodeURIComponent(clean) + '/64';
-      img.addEventListener('error', function(){ img.remove(); box.classList.remove('has-img'); });
-      img.addEventListener('load', function(){ box.classList.add('has-img'); });
-      box.appendChild(img);
+    if (!clean) return box;
+
+    var img = document.createElement('img');
+    img.alt = '';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+
+    var idx = 0;
+    function next(){
+      if (idx >= avatarOrder.length){ img.remove(); return; }   // 全部失败 → 退回首字母
+      img.src = avatarOrder[idx++](encodeURIComponent(clean));
     }
+    img.addEventListener('load', function(){ box.classList.add('has-img'); });
+    img.addEventListener('error', next);
+    next();
+    box.appendChild(img);
     return box;
   }
 
@@ -456,42 +501,92 @@
   function reasonText(err){
     var m = (err && err.message) || '';
     if (m.indexOf('no-kv') !== -1) return '网站端还没绑定 KV 存储';
-    if (m.indexOf('http ') === 0) return '记录接口异常（' + m + '）';
+    if (m.indexOf('http ') === 0) return '接口出现问题';
     if (m.indexOf('api ') === 0) return '记录接口拒绝了请求';
     return '记录接口暂时连不上';
   }
 
-  function fetchDay(key){
+  function httpJson(url, timeout){
     var ctl = typeof AbortController === 'function' ? new AbortController() : null;
-    var timer = ctl ? setTimeout(function(){ ctl.abort(); }, 8000) : null;
-    return fetch(API + '?date=' + key, { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+    var timer = ctl ? setTimeout(function(){ ctl.abort(); }, timeout || REQ_TIMEOUT) : null;
+    return fetch(url, { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
       .then(function(res){
         if (!res.ok) throw new Error('http ' + res.status);
         return res.json();
       })
-      .then(function(d){
-        if (!d || d.ok !== true) throw new Error('api ' + ((d && d.reason) || 'unknown'));
-        return Array.isArray(d.slots) ? d.slots.slice().sort(function(a, b){ return (a.t || 0) - (b.t || 0); }) : [];
-      })
       .finally(function(){ if (timer) clearTimeout(timer); });
+  }
+
+  // 网络抖一下不该让整页降级：失败自动重试一次（形状不对这类错误不重试）
+  function withRetry(fn, retries){
+    var left = retries;
+    function run(){
+      return fn().catch(function(err){
+        if ((err && err.noRetry) || left-- <= 0) throw err;
+        return new Promise(function(r){ setTimeout(r, RETRY_MS); }).then(run);
+      });
+    }
+    return run();
+  }
+
+  function sortSlots(arr){
+    return (Array.isArray(arr) ? arr : [])
+      .filter(function(s){ return s && typeof s.t === 'number'; })
+      .slice().sort(function(a, b){ return a.t - b.t; });
+  }
+
+  function fetchDay(key){
+    return httpJson(API + '?date=' + key).then(function(d){
+      if (!d || d.ok !== true) throw new Error('api ' + ((d && d.reason) || 'unknown'));
+      return sortSlots(d.slots);
+    });
+  }
+
+  // 一次取 N 天；老版本接口没有 days 字段，会抛错并自动退化为逐日请求
+  function fetchRange(n){
+    return httpJson(API + '?days=' + n).then(function(d){
+      if (!d || d.ok !== true) throw new Error('api ' + ((d && d.reason) || 'unknown'));
+      if (!Array.isArray(d.days)){
+        var e = new Error('api shape');
+        e.noRetry = true;    // 老接口没有 days：直接退化为逐日，别浪费一次重试
+        throw e;
+      }
+      return d.days;
+    });
+  }
+
+  function keepDay(key, slots){
+    if (key) dayCache[key] = sortSlots(slots);
   }
 
   function getDay(key, force){
     if (!force && dayCache[key]) return Promise.resolve(dayCache[key]);
-    return fetchDay(key).then(function(slots){ dayCache[key] = slots; return slots; });
+    return withRetry(function(){ return fetchDay(key); }, 1).then(function(slots){
+      keepDay(key, slots);
+      return dayCache[key];
+    });
   }
 
+  /* 7 天数据：优先 1 个请求拿全；不行再逐日并发。
+     失败的那天保留上次成功的缓存，绝不写成空数组（否则会永久丢数据）。 */
   function loadDays(force){
-    var failed = null;
-    return Promise.all(lastDays(KEEP_DAYS).map(function(k){
-      return getDay(k, force).catch(function(err){
-        if (!failed) failed = err;
-        dayCache[k] = dayCache[k] || [];
-        return dayCache[k];
+    var keys = lastDays(KEEP_DAYS);
+    if (!force && keys.every(function(k){ return dayCache[k]; })){
+      return Promise.resolve(keys.map(function(k){ return dayCache[k]; }));
+    }
+    return withRetry(function(){ return fetchRange(KEEP_DAYS); }, 1).then(function(rows){
+      rows.forEach(function(row){ if (row && row.date) keepDay(row.date, row.slots); });
+      return keys.map(function(k){ return dayCache[k] || []; });
+    }).catch(function(err){
+      return Promise.all(keys.map(function(k){
+        return withRetry(function(){ return fetchDay(k); }, 1).then(function(slots){
+          keepDay(k, slots);
+          return dayCache[k];
+        }).catch(function(){ return dayCache[k] || null; });
+      })).then(function(rows){
+        if (!rows.some(function(r){ return r; })) throw err;
+        return rows.map(function(r){ return r || []; });
       });
-    })).then(function(rows){
-      if (failed && !rows.some(function(r){ return r.length; })) throw failed;
-      return rows;
     });
   }
 
@@ -536,8 +631,8 @@
     var age = Date.now() - slot.t * 1000;
     if (age > STALE_MS){
       onlinePill.className = 'pill offline';
-      onlinePillText.textContent = '心跳中断';
-      wallFoot.textContent = '最后推送 ' + sinceText(slot.t) + '，服务器可能已关闭或插件没在跑';
+      onlinePillText.textContent = '中断';
+      wallFoot.textContent = '最后推送 ' + sinceText(slot.t) + '，服务器可能已关闭';
     } else {
       onlinePill.className = 'pill online';
       onlinePillText.textContent = '在线';
@@ -549,6 +644,7 @@
   function renderSlot(slot, force){
     var names = namesOf(slot);
     var key = slot.t + '|' + names.join(',');
+    if (slot.t > shownT) shownT = slot.t;
     if (!force && key === renderedKey){ paintFreshness(slot); return; }
     renderedKey = key;
 
@@ -561,10 +657,10 @@
       wallFoot.textContent = names.length + ' 个名字 · 快照 ' + bjHm(slot.t);
     } else if (!slot.online){
       stateBox('服务器开着，此刻没有人', '第一位进来的人会即刻出现在这里。', ICON_CLOCK, wall);
-      wallFoot.textContent = '空服 · 快照 ' + bjHm(slot.t);
+      wallFoot.textContent = '空服 ' + bjHm(slot.t);
     } else {
-      stateBox('在线 ' + slot.online + ' 人，但这次快照没有名字', '检查插件 config.yml 里的 endpoint 是否指向本站 /api/presence。', ICON_USER, wall);
-      wallFoot.textContent = '只有人数，没有名单 · 快照 ' + bjHm(slot.t);
+      stateBox('在线 ' + slot.online + ' 人，但这次推送没有名字', ICON_USER, wall);
+      wallFoot.textContent = '只有人数，没有名单 ' + bjHm(slot.t);
     }
     paintFreshness(slot);
   }
@@ -575,14 +671,15 @@
     onlineMax.textContent = '';
     onlinePill.className = 'pill offline';
     onlinePillText.textContent = '无数据';
-    stateBox('今天还没有收到推送', '插件启用时会立刻推一次；若刚装好，等下一次心跳或有人进服即可。', ICON_CLOCK, wall);
-    wallFoot.textContent = '接口正常，但今天没有快照';
+    stateBox('今天还没有收到推送', ICON_CLOCK, wall);
+    wallFoot.textContent = '接口正常，但今天没有推送';
     wallTime.textContent = '—';
   }
 
   /* ================= 最近在线 ================= */
   function buildDays(){
     var keys = lastDays(KEEP_DAYS);
+    builtFor = keys[0];
     daysBar.innerHTML = '';
     var items = [{ key: 'recent', label: '最近 7 天' }].concat(keys.map(function(k, i){
       return { key: k, label: dayLabel(k, i) };
@@ -691,7 +788,7 @@
   }
 
   function renderRecentError(err){
-    stateBox(reasonText(err), '插件没在推', ICON_CLOCK, recentList);
+    stateBox(reasonText(err), '不可用', ICON_CLOCK, recentList);
     recentFoot.textContent = '记录接口不可用';
     recentStat.textContent = '—';
     recentSub.textContent = '暂时读不到站点记录';
@@ -743,27 +840,26 @@
   ];
 
   function ask(p){
-    var ctl = new AbortController();
-    var timer = setTimeout(function(){ ctl.abort(); }, 8000);
-    return fetch(p.url(), { cache: 'no-store', signal: ctl.signal }).then(function(res){
-      if (!res.ok) throw new Error('http ' + res.status);
-      return res.json();
-    }).then(function(data){
+    return httpJson(p.url(), 6000).then(function(data){
       var parsed = p.parse(data);
       if (!parsed) throw new Error('offline');
       parsed.provider = p.name;
       return parsed;
-    }).finally(function(){ clearTimeout(timer); });
+    });
   }
 
+  // 三家并行问，谁先成功用谁，避免串行等待（最坏 18 秒 → 6 秒）
   function fetchFallback(){
-    var i = 0;
-    function next(){
-      if (i >= PROVIDERS.length) return Promise.reject(new Error('all failed'));
-      var p = PROVIDERS[i++];
-      return ask(p).catch(next);
-    }
-    return next();
+    return new Promise(function(resolve, reject){
+      var left = PROVIDERS.length, settled = false;
+      PROVIDERS.forEach(function(p){
+        ask(p).then(function(d){
+          if (!settled){ settled = true; resolve(d); }
+        }).catch(function(){
+          if (--left === 0 && !settled){ settled = true; reject(new Error('all failed')); }
+        });
+      });
+    });
   }
 
   function renderFallback(d, err){
@@ -771,13 +867,13 @@
     onlineNum.textContent = d.online;
     onlineMax.textContent = d.max ? '/ ' + d.max : '';
     onlinePill.className = 'pill offline';
-    onlinePillText.textContent = '插件数据不可用';
+    onlinePillText.textContent = '不可用';
     wall.innerHTML = '';
     if (d.names && d.names.length){
       paintNames(wall, d.names);
       wallFoot.textContent = '来源：' + d.provider;
     } else if (!d.online){
-      stateBox('服务器开着，此刻没有人', reasonText(err) + '，这里只有公开接口给的人数。', ICON_CLOCK, wall);
+      stateBox('服务器开着，此刻没有人', reasonText(err) + '，并没有任何名单', ICON_CLOCK, wall);
       wallFoot.textContent = '来源：' + d.provider;
     } else {
       stateBox('在线 ' + d.online + ' 人，但读不到名字', reasonText(err) + '，暂时只能显示人数。', ICON_USER, wall);
@@ -794,13 +890,15 @@
     onlinePill.className = 'pill offline';
     onlinePillText.textContent = '离线';
     stateBox('现在读不到服务器状态', reasonText(err) + '，稍后自动重试。', ICON_MOON, wall);
-    wallFoot.textContent = '所有数据源都失败了';
+    wallFoot.textContent = '失败了';
     wallTime.textContent = '查询于 ' + clockNow();
     lastSync = Date.now();
   }
 
   /* ================= 启动与轮询 ================= */
   function boot(){
+    shownT = 0;
+    probeAvatars();
     refreshBtn.disabled = true;
     onlinePill.className = 'pill';
     onlinePillText.textContent = '读取中';
@@ -830,12 +928,19 @@
   }
 
   function poll(){
-    if (document.hidden) return;
+    if (document.hidden || pollBusy) return;
+    pollBusy = true;
+
     var key = dayKey(Date.now());
-    fetchDay(key).then(function(slots){
+    if (key !== builtFor){ buildDays(); activeDay = 'recent'; }   // 跨零点后重建页签
+
+    withRetry(function(){ return fetchDay(key); }, 1).then(function(slots){
       var prev = latestSlot(dayCache[key]);
-      dayCache[key] = slots;
-      var cur = latestSlot(slots);
+      keepDay(key, slots);
+      var cur = latestSlot(dayCache[key]);
+
+      // KV 是最终一致的，偶尔会读到比当前更旧的一份，别让页面往回跳
+      if (cur && cur.t < shownT) return;
       if (cur){
         renderSlot(cur);
         if (!prev || prev.t !== cur.t){ paintDayBadges(); renderRecent(); }
@@ -843,10 +948,11 @@
         renderNoDataToday();
       }
     }).catch(function(err){
+      // 不清空已显示的数据，只降级提示，下一轮自动恢复
       onlinePill.className = 'pill offline';
-      onlinePillText.textContent = '数据中断';
+      onlinePillText.textContent = '重试中';
       wallFoot.textContent = reasonText(err) + '，' + Math.round(POLL_MS / 1000) + ' 秒后自动重试';
-    });
+    }).then(function(){ pollBusy = false; });
   }
 
   refreshBtn.addEventListener('click', boot);
